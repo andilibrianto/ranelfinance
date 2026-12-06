@@ -1,7 +1,7 @@
 /* CatatUang – service worker
  * Halaman aplikasi: network-first (agar pembaruan langsung terasa), cache sebagai cadangan offline.
  * Aset CDN (mesin OCR): stale-while-revalidate, jadi OCR tetap bisa dipakai offline setelah dimuat sekali. */
-const CACHE = 'catatuang-v1';
+const CACHE = 'catatuang-v2';
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'tesseract.projectnaptha.com'];
 const SHELL = ['./index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
