@@ -637,10 +637,10 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// CatatUang - Google Apps Script untuk database Google Sheets
+// Ranel Finance - Google Apps Script untuk database Google Sheets
 // 1) Spreadsheet baru > Ekstensi > Apps Script, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
-// 3) Salin URL berakhiran /exec ke aplikasi CatatUang (menu Pengaturan).
+// 3) Salin URL berakhiran /exec ke aplikasi Ranel Finance (menu Pengaturan).
 var SHEET_NAME = 'Transaksi';
 var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt'];
 
@@ -700,7 +700,7 @@ function doGet(e) {
     if (e && e.parameter && e.parameter.action === 'read') {
       return json_({ status: 'ok', rows: readRows_(getSheet_()) });
     }
-    return json_({ status: 'ok', message: 'CatatUang terhubung ke Google Sheets' });
+    return json_({ status: 'ok', message: 'Ranel Finance terhubung ke Google Sheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -1643,9 +1643,9 @@ const LEBAR = [38, 9, 12, 24, 14, 48, 10, 16, 16];
 function eksporSemua(format) {
   if (!state.tx.length) return toast('Belum ada transaksi untuk diekspor.');
   const data = urutkanTransaksi(state.tx).map(barisEkspor);
-  if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), 'catatuang-transaksi.xlsx');
-  else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), 'catatuang-transaksi.csv');
-  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'CatatUang', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: { theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom } }, null, 2)], { type: 'application/json' }), 'catatuang-cadangan.json');
+  if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), 'RanelFinance-transaksi.xlsx');
+  else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), 'RanelFinance-transaksi.csv');
+  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'Ranel Finance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: { theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom } }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
   toast('Berkas ' + format.toUpperCase() + ' berhasil diunduh');
 }
 function eksporLaporan(format) {
@@ -1810,7 +1810,7 @@ function pasangPWA() {
     $('#btn-install').classList.remove('hidden');
     $('#install-hint').hidden = true;
   });
-  window.addEventListener('appinstalled', () => { state.deferredPrompt = null; $('#btn-install').classList.add('hidden'); toast('CatatUang berhasil dipasang'); });
+  window.addEventListener('appinstalled', () => { state.deferredPrompt = null; $('#btn-install').classList.add('hidden'); toast('Ranel Finance berhasil dipasang'); });
 }
 
 function pasangEvent() {
