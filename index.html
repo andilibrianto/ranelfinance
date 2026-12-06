@@ -1565,7 +1565,7 @@ function setStatusBarisSinkron(mode, teks) {
   const terhubung = !!S.sheetUrl;
   dot.hidden = !terhubung;
   dot.className = 'sync-dot' + (mode === 'busy' ? ' busy' : mode === 'err' ? ' err' : terhubung ? ' ok' : '');
-  dot.textContent = mode === 'busy' ? 'Sedang Sinkron' : mode === 'err' ? 'Sinkron gagal' : 'Berhasail Sinkron';
+  dot.textContent = mode === 'busy' ? 'Proses Sinkron' : mode === 'err' ? 'Sinkron gagal' : 'Berhasil Sinkron';
 }
 
 async function permintaanSheet(payload) {
