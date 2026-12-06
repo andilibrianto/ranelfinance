@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="RanelFinance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, OCR struk, dan database Google Sheets.">
+<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, OCR struk, dan database Google Sheets.">
 <meta name="theme-color" id="meta-theme" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -241,6 +241,29 @@ select.input { appearance: auto; }
 .sum-value { display: block; font-size: clamp(.85rem, 3.6vw, 1.15rem); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum.pos-bg { box-shadow: inset 0 0 0 1px var(--income-soft); }
 .sum.neg-bg { box-shadow: inset 0 0 0 1px var(--expense-soft); }
+/* Saldo seluruh waktu per rekening dan per sumber uang: terlipat agar daftar transaksi tidak terdorong ke bawah. */
+.saldo-drop { padding: 0; overflow: hidden; }
+.saldo-drop summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.saldo-drop summary::-webkit-details-marker { display: none; }
+.saldo-drop summary > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.saldo-drop summary strong { font-size: .92rem; }
+.saldo-drop summary::after { content: "▾"; flex: 0 0 auto; color: var(--muted); font-size: 1rem; transition: transform .15s ease; }
+.saldo-drop[open] summary::after { transform: rotate(180deg); }
+.saldo-drop > .grid { padding: 0 16px 14px; }
+.saldo-drop h4 { margin: 0 0 2px; font-size: .78rem; color: var(--muted); }
+.saldo-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.saldo-row:last-child { border-bottom: 0; }
+.saldo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saldo-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saldo-row.total { padding-top: 8px; font-weight: 700; }
+.saldo-kosong { padding: 4px 0; font-size: .85rem; color: var(--muted); }
+.filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 12px; }
+.filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filter-field > span { font-size: .75rem; font-weight: 600; color: var(--muted); }
+.filter-field .input { width: 100%; }
+@media (max-width: 359px) { .filter-row { grid-template-columns: minmax(0, 1fr); } }
+.head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.link-btn { border: 0; background: none; color: var(--primary); font-size: .82rem; font-weight: 700; padding: 4px 0; cursor: pointer; }
 .search { display: block; margin-bottom: 12px; }
 
 .tx-group + .tx-group { margin-top: 8px; }
@@ -252,6 +275,8 @@ select.input { appearance: auto; }
 .tx-main { flex: 1; min-width: 0; }
 .tx-title { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-sub { display: block; font-size: .8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Baris ketiga pada daftar transaksi: rekening dan sumber uang (misalnya "💵 Tunai · Suami"). */
+.tx-meta { display: block; margin-top: 1px; font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: .7rem; font-weight: 700; vertical-align: middle; }
 .tx-amount { flex: 0 0 auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; }
 .empty { padding: 28px 12px; text-align: center; color: var(--muted); }
@@ -276,6 +301,14 @@ select.input { appearance: auto; }
 .legend .leg-pct { width: 54px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tooltip { position: fixed; z-index: 60; display: none; padding: 8px 10px; border-radius: 10px; background: #1b2430; color: #fff; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow); }
 .chart-empty { padding: 20px 12px; text-align: center; color: var(--muted); }
+/* Baris pengaturan di atas grafik: beberapa sakelar segmen boleh pindah ke baris berikutnya pada layar sempit. */
+.row-kontrol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
+/* Sakelar segmen kecil tidak boleh melewati tepi kartu: bila tempatnya kurang, tiap tombol menyempit dan teksnya pindah baris. */
+.seg-sm, .row-kontrol .seg { max-width: 100%; min-width: 0; grid-auto-columns: minmax(0, 1fr); }
+.seg-sm button, .row-kontrol .seg button { min-width: 0; white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
+.row-kontrol .month-row { flex: 1 1 190px; margin-bottom: 0; }
+.chart .seg-tren { cursor: pointer; }
+#tren-legend { margin-top: 12px; }
 @media (min-width: 700px) { .donut-row { flex-direction: row; align-items: center; justify-content: center; gap: 32px; } .donut-row .legend { max-width: 420px; } }
 
 /* ---------- Laporan ---------- */
@@ -289,6 +322,14 @@ select.input { appearance: auto; }
 .kat-row .kat-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .75rem; }
 .bar { flex: 1; height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+/* Baris pada tabel per sumber uang dan per rekening: nama, selisih bulan ini, lalu baris-baris keterangan. */
+.bagi-grup { margin: 12px 0 2px; font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.bagi-grup:first-child { margin-top: 0; }
+.bagi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 9px 0 7px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.bagi-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bagi-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bagi-sub { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.bagi-total { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0 2px; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .top-list { margin: 0; padding: 0 0 0 20px; }
 .top-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: .92rem; }
 .top-list li:last-child { border-bottom: 0; }
@@ -322,8 +363,21 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 .kat-list h4 { margin: 10px 0 6px; font-size: .85rem; color: var(--muted); }
 .kat-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .92rem; }
 .kat-item .kat-del { border: 0; background: none; color: var(--expense); font-size: .82rem; font-weight: 600; padding: 4px 8px; }
+.kat-item .kat-del:hover, .kat-item .kat-ganti:hover { text-decoration: underline; }
+.kat-item .kat-nama { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kat-item .aksi { display: flex; flex: 0 0 auto; }
+.kat-item .kat-ganti { border: 0; background: none; color: var(--primary); font-size: .82rem; font-weight: 600; padding: 4px 8px; cursor: pointer; }
+.kat-item.diedit { flex-wrap: wrap; }
+.kat-item .ganti-nama { display: flex; flex: 1 1 100%; gap: 6px; }
+.kat-item .ganti-nama input { flex: 1 1 0; min-width: 0; }
 .add-kategori { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .add-kategori input { flex: 1 1 140px; }
+.add-kategori .input-sm { min-width: 0; max-width: 100%; }
+/* Kotak pemberian sumber uang kepada transaksi yang belum memilikinya. */
+.bulk-box { margin-top: 14px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; }
+.bulk-box p { margin-bottom: 10px; }
+.bulk-box .bulk-sel { flex: 1 1 130px; max-width: 100%; }
+.bulk-box .btn { flex: 0 0 auto; }
 
 /* ---------- Modal, toast ---------- */
 .modal { position: fixed; inset: 0; z-index: 40; display: none; }
@@ -417,14 +471,25 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <div class="card sum pos-bg"><span class="sum-label">Pemasukan</span><span class="sum-value pos" id="sum-masuk">Rp 0</span></div>
       <div class="card sum neg-bg"><span class="sum-label">Pengeluaran</span><span class="sum-value neg" id="sum-keluar">Rp 0</span></div>
     </div>
-    <div class="chips" id="filter-chips" style="margin-top:12px">
+    <details class="card saldo-drop" id="saldo-drop">
+      <summary><span><span class="small muted">Saldo seluruh waktu per</span><strong>Rekening &amp; Sumber Uang</strong></span></summary>
+      <div class="grid grid-2">
+        <div><h4>Per Rekening</h4><div id="saldo-rekening"></div></div>
+        <div><h4>Per Sumber Uang</h4><div id="saldo-sumber"></div></div>
+      </div>
+    </details>
+    <div class="chips" id="filter-chips" style="margin-top:0">
       <button class="chip active" data-filter="semua">Semua</button>
       <button class="chip" data-filter="masuk">Pemasukan</button>
       <button class="chip" data-filter="keluar">Pengeluaran</button>
     </div>
-    <label class="search"><input id="home-search" class="input" type="search" placeholder="Cari catatan atau kategori" aria-label="Cari transaksi"></label>
+    <div class="filter-row">
+      <label class="filter-field"><span>Rekening</span><select id="filter-rekening" class="input input-sm" aria-label="Saring menurut rekening"></select></label>
+      <label class="filter-field"><span>Sumber uang</span><select id="filter-sumber" class="input input-sm" aria-label="Saring menurut sumber uang"></select></label>
+    </div>
+    <label class="search"><input id="home-search" class="input" type="search" placeholder="Cari catatan, kategori, rekening, atau sumber uang" aria-label="Cari transaksi"></label>
     <div class="card">
-      <div class="card-head"><h2>Transaksi</h2><span class="small muted" id="sum-jumlah"></span></div>
+      <div class="card-head"><h2>Transaksi</h2><div class="head-right"><span class="small muted" id="sum-jumlah"></span><button type="button" class="link-btn hidden" id="filter-reset">Hapus Filter</button></div></div>
       <div id="tx-list"></div>
     </div>
   </section>
@@ -442,10 +507,25 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
     <div class="card">
       <div class="card-head">
         <h2 id="donut-title">Pengeluaran per Kategori</h2>
-        <div class="seg seg-sm" id="donut-type"><button type="button" data-type="keluar" class="active">Pengeluaran</button><button type="button" data-type="masuk">Pemasukan</button></div>
+        <div class="seg seg-sm" id="donut-dim" role="group" aria-label="Grafik donat menurut"><button type="button" data-dim="kategori" class="active">Kategori</button><button type="button" data-dim="sumber">Sumber Uang</button><button type="button" data-dim="rekening">Rekening</button></div>
       </div>
-      <div class="month-row"><span class="small muted" style="flex:0 0 auto">Bulan</span><span data-month-input="donut-month" style="flex:1"></span></div>
+      <div class="row-kontrol">
+        <div class="seg seg-sm" id="donut-type"><button type="button" data-type="keluar" class="active">Pengeluaran</button><button type="button" data-type="masuk">Pemasukan</button></div>
+        <div class="month-row"><span class="small muted" style="flex:0 0 auto">Bulan</span><span data-month-input="donut-month" style="flex:1"></span></div>
+      </div>
       <div class="donut-row"><div id="chart-donut"></div><ul id="donut-legend" class="legend"></ul></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2 id="tren-title">Tren Pengeluaran per Sumber Uang</h2>
+        <div class="seg seg-sm" id="tren-range"><button type="button" data-n="6" class="active">6 bulan</button><button type="button" data-n="12">12 bulan</button></div>
+      </div>
+      <div class="row-kontrol">
+        <div class="seg seg-sm" id="tren-dim" role="group" aria-label="Grafik tren menurut"><button type="button" data-dim="sumber" class="active">Sumber Uang</button><button type="button" data-dim="rekening">Rekening</button><button type="button" data-dim="kelompok">Tunai / Non-Tunai</button></div>
+        <div class="seg seg-sm" id="tren-type"><button type="button" data-type="keluar" class="active">Pengeluaran</button><button type="button" data-type="masuk">Pemasukan</button></div>
+      </div>
+      <div id="chart-tren" class="chart-wrap"></div>
+      <ul id="tren-legend" class="legend"></ul>
     </div>
   </section>
 
@@ -462,12 +542,16 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <button class="btn btn-ghost" id="btn-print">Cetak / Simpan PDF</button>
     </div></div>
     <div class="grid grid-2">
+      <div class="card"><h3>Per Sumber Uang</h3><div id="report-sumber"></div></div>
+      <div class="card"><h3>Per Rekening</h3><div id="report-rekening"></div></div>
+    </div>
+    <div class="grid grid-2">
       <div class="card"><h3>Pengeluaran per Kategori</h3><div id="report-kat-keluar"></div></div>
       <div class="card"><h3>Pemasukan per Kategori</h3><div id="report-kat-masuk"></div></div>
     </div>
     <div class="card"><h3>5 Pengeluaran Terbesar</h3><ol class="top-list" id="report-top"></ol></div>
     <div class="card"><h3>Rincian Transaksi</h3><div class="table-wrap"><table id="report-table">
-      <thead><tr><th>Tanggal</th><th>Kategori</th><th>Catatan</th><th class="num">Jumlah</th></tr></thead>
+      <thead><tr><th>Tanggal</th><th>Kategori</th><th>Catatan</th><th>Rekening</th><th>Sumber Uang</th><th class="num">Jumlah</th></tr></thead>
       <tbody></tbody><tfoot></tfoot>
     </table></div></div>
   </section>
@@ -476,9 +560,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di Google Sheets lewat Google Apps Script (gratis, tanpa server). Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di SpreadSheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke Google Sheets</div>
-      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar transaksi yang ditambahkan langsung di spreadsheet ikut muncul di aplikasi: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah.</p>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening dan sumber uang di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, dua kolom baru ditambahkan otomatis di kolom J dan K hanya bila keduanya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -486,7 +570,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button class="btn btn-danger-text hidden" id="btn-sheet-disconnect">Putuskan</button>
       </div>
       <details class="help" id="bantuan-sheet">
-        <summary>Cara menghubungkan Google Sheets (3 langkah)</summary>
+        <summary>Cara menghubungkan SpreadSheets (3 langkah)</summary>
         <ol>
           <li>Buka <a href="https://sheets.google.com/create" target="_blank" rel="noopener">Google Sheets</a>, buat spreadsheet baru, lalu pilih menu <b>Ekstensi → Apps Script</b>.</li>
           <li>Hapus semua isi editor, tempel kode di bawah ini, lalu klik ikon simpan.</li>
@@ -495,6 +579,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
+        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
       </details>
@@ -513,13 +598,42 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card">
       <h2 style="margin-bottom:8px">Kategori</h2>
-      <p class="muted small">Kategori bawaan tidak dapat dihapus. Kategori buatan Anda bisa dipakai saat mencatat transaksi.</p>
+      <p class="muted small">Kategori Default tidak dapat dihapus. Kategori buatan Anda bisa dipakai saat mencatat transaksi.</p>
       <div class="kat-list" id="kat-list"></div>
       <form class="add-kategori" id="form-kategori">
         <select class="input input-sm" id="kat-jenis" aria-label="Jenis kategori"><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select>
         <input class="input" id="kat-nama" placeholder="Nama kategori baru" maxlength="30" required>
         <button class="btn btn-primary" type="submit">Tambah</button>
       </form>
+    </div>
+
+    <div class="card settings-card">
+      <h2 style="margin-bottom:8px">Rekening</h2>
+      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi grup <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, e-wallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
+      <div class="kat-list" id="rek-list"></div>
+      <form class="add-kategori" id="form-rekening">
+        <select class="input input-sm" id="rek-kelompok" aria-label="Kelompok rekening"><option value="tunai">Tunai</option><option value="nontunai">Non-Tunai</option></select>
+        <input class="input" id="rek-nama" placeholder="Nama rekening baru" maxlength="30" required>
+        <button class="btn btn-primary" type="submit">Tambah</button>
+      </form>
+    </div>
+
+    <div class="card settings-card">
+      <h2 style="margin-bottom:8px">Sumber Uang</h2>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>uang suami</b> dan <b>uang istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <div class="kat-list" id="sumber-list"></div>
+      <form class="add-kategori" id="form-sumber">
+        <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
+        <button class="btn btn-primary" type="submit">Tambah</button>
+      </form>
+      <div class="bulk-box hidden" id="bulk-sumber">
+        <p class="small"><b><span id="bulk-jumlah">0</span> transaksi</b> belum memiliki sumber uang. Pilih sumber uangnya di bawah ini; transaksi yang sudah memiliki sumber uang tidak diubah.</p>
+        <div class="actions-row" style="margin-top:0">
+          <select class="input input-sm bulk-sel" id="bulk-sumber-pilih" aria-label="Sumber uang untuk transaksi yang belum memiliki sumber uang"></select>
+          <select class="input input-sm bulk-sel" id="bulk-rekening-pilih" aria-label="Rekening untuk transaksi yang belum memiliki sumber uang"></select>
+          <button class="btn btn-primary" type="button" id="btn-bulk-terapkan">Terapkan</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -539,7 +653,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button class="btn btn-danger-text" id="btn-reset">Hapus Semua Data</button>
       </div>
       <p class="muted small" id="install-hint" style="margin-top:12px">Untuk memasang: di Chrome/Edge buka menu browser → <b>Instal aplikasi</b> atau <b>Tambahkan ke Layar Utama</b>; di Safari iPhone: <b>Bagikan → Ke Layar Utama</b>.</p>
-      <p class="muted small">Ranel Finance versi 1.0.0. Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
+      <p class="muted small">Ranel Finance versi <span id="app-version"></span> Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
     </div>
   </section>
 </main>
@@ -570,6 +684,10 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <label class="field"><span>Kategori</span><select id="tx-kategori" class="input"></select></label>
       </div>
       <label class="field"><span>Catatan (opsional)</span><input id="tx-catatan" class="input" placeholder="Contoh: belanja mingguan" maxlength="200"></label>
+      <div class="row2">
+        <label class="field"><span>Rekening</span><select id="tx-rekening" class="input"></select></label>
+        <label class="field"><span>Sumber uang</span><select id="tx-sumber-uang" class="input"></select></label>
+      </div>
       <p class="small muted" id="tx-ocr-note" hidden>Jumlah dan tanggal diisi otomatis dari struk. Periksa kembali sebelum menyimpan.</p>
       <div class="sheet-actions">
         <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Pindai Struk</button>
@@ -640,25 +758,71 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 2)
+// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 3)
 // Pemasangan baru:
-// 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
+// 1) SpreadSheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
 // 3) Salin URL berakhiran /exec ke aplikasi Ranel Finance (menu Pengaturan).
 // Memperbarui dari versi lama:
 // Ganti seluruh kode lama dengan kode ini, simpan, lalu Deploy > Kelola deployment > Edit (pensil) >
 // Versi: "Versi baru" > Deploy. URL aplikasi web tidak berubah.
-var SCRIPT_VERSION = 2;
+// Perubahan versi 3: dua kolom baru ditambahkan di belakang kolom yang sudah ada, yaitu "rekening" (tempat uang disimpan:
+// tunai atau non-tunai) dan "sumberUang" (asal uang, misalnya suami atau istri). Pada lembar buatan versi 2, kedua judul itu
+// ditambahkan otomatis di kolom J dan K saat pertama kali tersambung, dan hanya bila kolom J dan K masih kosong.
+var SCRIPT_VERSION = 3;
 var SHEET_NAME = 'Transaksi';
-var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt'];
+var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang'];
+var HEADERS_LAMA = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
 
 function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) sh = ss.insertSheet(SHEET_NAME);
-  if (sh.getLastRow() === 0) sh.appendRow(HEADERS);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS);
+    return sh;
+  }
+  perbaruiJudul_(sh);
   return sh;
 }
+
+// Menambahkan judul kolom "rekening" dan "sumberUang" pada lembar buatan versi 2. Selalu dijalankan di dalam kunci skrip.
+// Aman untuk lembar apa pun: bila baris judulnya bukan susunan versi 2, tidak ada yang diubah (cekKepala_ yang menjelaskan
+// masalahnya); bila kolom J dan K sudah berisi sesuatu yang lain, proses dihentikan tanpa menulis apa pun.
+function perbaruiJudul_(sh) {
+  var lama;
+  try {
+    lama = sh.getRange(1, 1, 1, HEADERS_LAMA.length).getValues()[0];
+  } catch (err) {
+    return; // lembar memiliki kurang dari 9 kolom: biarkan cekKepala_ yang memberi keterangan
+  }
+  for (var i = 0; i < HEADERS_LAMA.length; i++) {
+    if (asText_(lama[i]).trim().toLowerCase() !== HEADERS_LAMA[i].toLowerCase()) return;
+  }
+  var maks = sh.getMaxColumns();
+  var awalBaru = HEADERS_LAMA.length + 1; // kolom J
+  if (maks >= HEADERS.length) {
+    var jk = sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).getValues()[0];
+    if (asText_(jk[0]).trim().toLowerCase() === HEADERS[9].toLowerCase() && asText_(jk[1]).trim().toLowerCase() === HEADERS[10].toLowerCase()) return;
+  }
+  // Kolom yang akan dipakai harus kosong sampai baris terakhir yang berisi.
+  var last = sh.getLastRow();
+  if (maks >= awalBaru && last > 0) {
+    var isi = sh.getRange(1, awalBaru, last, Math.min(HEADERS.length - HEADERS_LAMA.length, maks - HEADERS_LAMA.length)).getValues();
+    for (var r = 0; r < isi.length; r++) {
+      for (var c = 0; c < isi[r].length; c++) {
+        if (asText_(isi[r][c]).trim() !== '') {
+          throw new Error('Lembar "' + SHEET_NAME + '" sudah berisi data lain di kolom ' + kolomHuruf_(awalBaru + c) +
+            ', tempat kolom baru "' + HEADERS[awalBaru - 1 + c] + '" akan diletakkan. Pindahkan data itu ke kolom lain (misalnya ke kolom M dan seterusnya), lalu sinkronkan ulang.');
+        }
+      }
+    }
+  }
+  if (maks < HEADERS.length) sh.insertColumnsAfter(HEADERS_LAMA.length, HEADERS.length - maks);
+  sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).setValues([HEADERS.slice(HEADERS_LAMA.length)]);
+}
+
+function kolomHuruf_(n) { return String.fromCharCode(64 + n); } // hanya dipakai untuk kolom J dan K
 
 // Tanggal ditulis menurut zona waktu spreadsheet agar hari yang terbaca sama dengan yang terlihat di lembar.
 function asText_(v) {
@@ -682,6 +846,7 @@ function cekKepala_(sh) {
 }
 
 // Baris baru yang diketik langsung di spreadsheet belum memiliki id dan nilai bawaan.
+// Kolom rekening dibiarkan kosong: aplikasi membacanya sebagai uang tunai.
 function lengkapiBaris_(r, ts) {
   r[0] = Utilities.getUuid();
   if (asText_(r[1]).trim() === '') r[1] = 'keluar';
@@ -761,8 +926,15 @@ function upsert_(sh, rows) {
   var toAppend = [];
   (rows || []).forEach(function (r) {
     var values = HEADERS.map(function (h) { return r[h] === undefined || r[h] === null ? '' : String(r[h]); });
-    if (index[String(r.id)]) sh.getRange(index[String(r.id)], 1, 1, HEADERS.length).setValues([values]);
-    else toAppend.push(values);
+    var baris = index[String(r.id)];
+    if (baris) {
+      // Aplikasi versi lama belum mengenal kolom "rekening" dan "sumberUang", sehingga baris yang dikirimnya tidak memuat keduanya.
+      // Isi kedua kolom itu di lembar dipertahankan agar tidak ikut terhapus.
+      for (var c = HEADERS_LAMA.length; c < HEADERS.length; c++) {
+        if (!Object.prototype.hasOwnProperty.call(r, HEADERS[c])) values[c] = existing[baris - 2][HEADERS[c]];
+      }
+      sh.getRange(baris, 1, 1, HEADERS.length).setValues([values]);
+    } else toAppend.push(values);
   });
   if (toAppend.length) sh.getRange(sh.getLastRow() + 1, 1, toAppend.length, HEADERS.length).setValues(toAppend);
 }
@@ -785,6 +957,8 @@ function onEdit(e) {
     if (!e || !e.range) return;
     var sh = e.range.getSheet();
     if (!sh || sh.getName() !== SHEET_NAME) return;
+    // Lembar lama belum memiliki kolom J dan K; keduanya ditambahkan saat aplikasi membaca lembar ini.
+    if (sh.getMaxColumns() < HEADERS.length) return;
     var awal = Math.max(e.range.getRow(), 2);
     var akhir = Math.min(e.range.getLastRow(), sh.getLastRow(), awal + 199);
     if (awal > akhir) return;
@@ -833,7 +1007,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke SpreadSheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -863,7 +1037,7 @@ function doPost(e) {
 // ===================== BAGIAN 1: STATE, PENYIMPANAN, BERANDA, FORM TRANSAKSI =====================
 const TX_KEY = 'catatuang.tx.v1';
 const SET_KEY = 'catatuang.settings.v1';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -872,14 +1046,15 @@ const KATEGORI_DEFAULT = {
     { nama: 'Pendidikan', ikon: '📘' }, { nama: 'Lainnya', ikon: '📌' }
   ],
   masuk: [
-    { nama: 'Gaji', ikon: '💼' }, { nama: 'Bisnis', ikon: '🏪' },
+    { nama: 'Gaji', ikon: '💼' }, { nama: 'Freelance', ikon: '🧑‍💻' }, { nama: 'Bisnis', ikon: '🏪' },
     { nama: 'Hadiah', ikon: '🎁' }, { nama: 'Investasi', ikon: '📈' }, { nama: 'Lainnya', ikon: '📌' }
   ]
 };
 const PALET = ['#0f766e', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#be185d', '#65a30d', '#475569', '#ea580c', '#0d9488', '#9333ea'];
 const NAMA_BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt'];
+// Urutan kolom pada spreadsheet. Kolom baru selalu ditambahkan di belakang agar kolom lembar yang sudah ada tidak bergeser.
+const HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang'];
 const TEKS = { masuk: 'Pemasukan', keluar: 'Pengeluaran' };
 
 // ---------- Util ----------
@@ -947,7 +1122,13 @@ function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTi
 function warnaKategori(nama) { let h = 0; for (const c of String(nama)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALET[h % PALET.length]; }
 
 // ---------- Pengaturan & penyimpanan ----------
-function setelanAwal() { return { theme: 'system', sheetUrl: '', lastSync: 0, tombstones: {}, kategoriCustom: { masuk: [], keluar: [] } }; }
+function setelanAwal() {
+  return {
+    theme: 'system', sheetUrl: '', lastSync: 0, tombstones: {}, kategoriCustom: { masuk: [], keluar: [] },
+    rekening: { tunai: ['Tunai'], nontunai: ['BCA', 'BRI', 'Dana', 'GoPay'] }, sumberUang: ['Suami', 'Istri'],
+    rekeningTerakhir: '', sumberUangTerakhir: ''
+  };
+}
 function loadSettings() {
   try { return Object.assign(setelanAwal(), JSON.parse(localStorage.getItem(SET_KEY) || '{}')); }
   catch (e) { return setelanAwal(); }
@@ -970,7 +1151,9 @@ function normalizeTx(t) {
     catatan: String(t.catatan || ''),
     sumber: t.sumber === 'ocr' ? 'ocr' : 'manual',
     createdAt,
-    updatedAt: Number(t.updatedAt) || createdAt
+    updatedAt: Number(t.updatedAt) || createdAt,
+    rekening: namaBaku(t.rekening, semuaRekeningSetelan()) || REKENING_TUNAI,
+    sumberUang: namaBaku(t.sumberUang, daftarSumberSetelan())
   };
 }
 function loadTx() {
@@ -982,8 +1165,10 @@ function saveTx() { try { localStorage.setItem(TX_KEY, JSON.stringify(state.tx))
 const S = loadSettings();
 const state = {
   tx: loadTx(), view: 'home', month: monthKey(new Date()), filter: 'semua', cari: '',
-  chartMonths: 6, chartType: 'keluar', reportMonth: monthKey(new Date()),
-  editingId: null, pendingSumber: 'manual', deferredPrompt: null, confirmAction: null
+  filterRekening: '', filterSumber: '',
+  chartMonths: 6, chartType: 'keluar', donutDim: 'kategori', trenDim: 'sumber', trenType: 'keluar', trenMonths: 6, reportMonth: monthKey(new Date()),
+  editingId: null, pendingSumber: 'manual', deferredPrompt: null, confirmAction: null,
+  editDaftar: null, bulkSumber: '', bulkRekening: '' // baris daftar di Pengaturan yang sedang diganti namanya; pilihan pada kotak "transaksi lama"
 };
 
 function kategoriList(jenis) { return KATEGORI_DEFAULT[jenis].concat((S.kategoriCustom && S.kategoriCustom[jenis]) || []); }
@@ -991,6 +1176,82 @@ function kategoriInfo(nama, jenis) {
   const semua = kategoriList('keluar').concat(kategoriList('masuk'));
   return semua.find(k => k.nama === nama) || { nama: nama || 'Lainnya', ikon: jenis === 'masuk' ? '💰' : '📌' };
 }
+
+// ---------- Rekening & sumber uang ----------
+// "rekening" = tempat uang disimpan, terbagi dua kelompok: tunai dan non-tunai (rekening bank, e-wallet).
+// "sumberUang" = asal uang, misalnya suami atau istri. (Kolom "sumber" pada transaksi adalah asal pencatatan, ocr/manual.)
+// Transaksi lama belum memilikinya: rekening kosong berarti tunai, sumber uang kosong berarti belum ditentukan.
+const REKENING_TUNAI = 'Tunai';
+const SUMBER_BELUM = 'Belum ditentukan';
+const KELOMPOK_REKENING = ['tunai', 'nontunai'];
+const labelKelompok = { tunai: 'Tunai', nontunai: 'Non-Tunai' };
+const ikonKelompok = { tunai: '💵', nontunai: '💳' };
+const LABEL_DIM = { kategori: 'Kategori', sumber: 'Sumber Uang', rekening: 'Rekening', kelompok: 'Tunai / Non-Tunai' };
+const bersihDaftar = a => (Array.isArray(a) ? a : []).map(x => String(x === null || x === undefined ? '' : x).trim()).filter(Boolean);
+function rekeningSetelan() {
+  const r = S.rekening && typeof S.rekening === 'object' ? S.rekening : {};
+  return { tunai: bersihDaftar(r.tunai), nontunai: bersihDaftar(r.nontunai) };
+}
+const daftarSumberSetelan = () => bersihDaftar(S.sumberUang);
+const semuaRekeningSetelan = () => { const r = rekeningSetelan(); return r.tunai.concat(r.nontunai); };
+// Nama pada daftar dipakai bila ejaannya hanya berbeda huruf besar/kecil, supaya "istri" dan "Istri" tidak terhitung sebagai dua sumber.
+function namaBaku(nama, daftar) {
+  const n = String(nama === null || nama === undefined ? '' : nama).trim();
+  return daftar.find(d => d.toLowerCase() === n.toLowerCase()) || n;
+}
+// Kelompok sebuah rekening menurut daftar Pengaturan. Nama yang tidak ada di daftar (misalnya dari perangkat lain) ditebak
+// dari namanya: mengandung "tunai" atau "cash" berarti tunai, selain itu non-tunai.
+function kelompokRekening(nama) {
+  const n = String(nama === null || nama === undefined ? '' : nama).trim();
+  if (!n) return 'tunai';
+  const r = rekeningSetelan();
+  if (r.tunai.some(x => x.toLowerCase() === n.toLowerCase())) return 'tunai';
+  if (r.nontunai.some(x => x.toLowerCase() === n.toLowerCase())) return 'nontunai';
+  return /tunai|cash/i.test(n) ? 'tunai' : 'nontunai';
+}
+const ikonRekening = nama => ikonKelompok[kelompokRekening(nama)];
+// Semua rekening yang dikenal: daftar Pengaturan ditambah nama yang dipakai transaksi (misalnya dari perangkat lain atau hasil impor),
+// supaya transaksi itu tetap bisa disaring dan dihitung.
+function semuaRekening() {
+  const out = semuaRekeningSetelan();
+  const ada = new Set(out.map(n => n.toLowerCase()));
+  state.tx.forEach(t => { if (!ada.has(t.rekening.toLowerCase())) { ada.add(t.rekening.toLowerCase()); out.push(t.rekening); } });
+  return out;
+}
+const daftarRekening = kelompok => semuaRekening().filter(n => kelompokRekening(n) === kelompok);
+function daftarSumberUang() {
+  const out = daftarSumberSetelan();
+  const ada = new Set(out.map(n => n.toLowerCase()));
+  state.tx.forEach(t => { if (t.sumberUang && !ada.has(t.sumberUang.toLowerCase())) { ada.add(t.sumberUang.toLowerCase()); out.push(t.sumberUang); } });
+  return out;
+}
+const urutanSumber = () => daftarSumberUang().concat(SUMBER_BELUM); // "Belum ditentukan" selalu paling akhir
+const namaSumber = t => t.sumberUang || SUMBER_BELUM;
+// Warna untuk grafik per sumber uang / rekening: nama yang sama selalu mendapat warna yang sama selama urutan daftar tidak berubah.
+const WARNA_TUNAI = PALET[0], WARNA_NONTUNAI = PALET[1], WARNA_BELUM = '#94a3b8';
+function warnaDalamDaftar(nama, daftar) { const i = daftar.indexOf(nama); return i >= 0 ? PALET[i % PALET.length] : warnaKategori(nama); }
+const warnaSumber = nama => nama === SUMBER_BELUM ? WARNA_BELUM : warnaDalamDaftar(nama, daftarSumberUang());
+const warnaRekening = nama => warnaDalamDaftar(nama, semuaRekening());
+const labelRekening = nama => ikonRekening(nama) + ' ' + nama;
+
+// Menjumlahkan pemasukan dan pengeluaran per nama (sumber uang atau rekening). Hasil diurutkan menurut "urutan";
+// nama yang tidak ada di "urutan" ditempatkan di akhir.
+function ringkasPerNama(tx, ambil, urutan) {
+  const m = new Map();
+  tx.forEach(t => {
+    const nama = ambil(t);
+    if (!m.has(nama)) m.set(nama, { nama, masuk: 0, keluar: 0, jumlah: 0 });
+    const o = m.get(nama);
+    o[t.jenis] += t.jumlah;
+    o.jumlah++;
+  });
+  const posisi = new Map(urutan.map((n, i) => [n, i]));
+  const tingkat = o => posisi.has(o.nama) ? posisi.get(o.nama) : urutan.length;
+  return Array.from(m.values(), o => Object.assign(o, { selisih: o.masuk - o.keluar })).sort((a, b) => tingkat(a) - tingkat(b));
+}
+const ambilSumber = t => namaSumber(t), ambilRekening = t => t.rekening, ambilKelompok = t => labelKelompok[kelompokRekening(t.rekening)];
+// Transaksi yang rekeningnya termasuk dalam satu kelompok (tunai / non-tunai); ringkasPerNama hanya memakai daftar untuk urutan, bukan untuk menyaring.
+const txKelompokRekening = (tx, kelompok) => tx.filter(t => kelompokRekening(t.rekening) === kelompok);
 
 // ---------- Agregasi ----------
 const diBulan = (t, key) => t.tanggal.startsWith(key);
@@ -1030,6 +1291,31 @@ function hapusTx(id) {
   state.tx = state.tx.filter(t => t.id !== id);
   if (S.sheetUrl) S.tombstones[id] = now();
   simpanDanSegarkan();
+}
+// Mengganti nama sebuah sumber uang atau rekening pada semua transaksi yang memakainya (dipakai saat pengguna mengganti nama
+// di Pengaturan). Transaksi yang berubah diberi waktu ubah baru, sehingga ikut dikirim ke spreadsheet.
+function gantiNamaTx(ambil, tetap, lama, baru) {
+  const ts = now();
+  let berubah = 0;
+  state.tx = state.tx.map(t => {
+    if (ambil(t).toLowerCase() !== lama.toLowerCase()) return t;
+    berubah++;
+    return Object.assign({}, t, tetap(baru), { updatedAt: ts });
+  });
+  if (berubah) simpanDanSegarkan();
+  return berubah;
+}
+// Memberi sumber uang kepada transaksi lama yang belum memilikinya; bila "rekening" diisi, rekening transaksi itu juga diganti.
+function tetapkanSumberLama(sumber, rekening) {
+  const ts = now();
+  let berubah = 0;
+  state.tx = state.tx.map(t => {
+    if (t.sumberUang) return t;
+    berubah++;
+    return Object.assign({}, t, { sumberUang: sumber, rekening: rekening || t.rekening, updatedAt: ts });
+  });
+  if (berubah) simpanDanSegarkan();
+  return berubah;
 }
 
 // ---------- Toast & konfirmasi ----------
@@ -1097,6 +1383,64 @@ function isiOpsiBulan(select, nilai) {
 }
 
 // ---------- Beranda ----------
+// Saringan rekening pada beranda: kosong = semua; "g:tunai" / "g:nontunai" = satu kelompok; "a:<nama>" = satu rekening.
+const cocokRekening = t => {
+  const f = state.filterRekening;
+  if (!f) return true;
+  if (f.startsWith('g:')) return kelompokRekening(t.rekening) === f.slice(2);
+  return t.rekening === f.slice(2);
+};
+// Mengisi sebuah <select> dengan opsi [{nilai, label, kelompok?}]. Opsi hanya ditulis ulang bila daftarnya berubah, agar pilihan
+// yang sedang terbuka tidak tertutup ketika daftar transaksi digambar ulang. Nilai yang tidak ada di daftar dikembalikan ke "".
+function isiPilihan(sel, opsi, nilai, tanda) {
+  if (sel.dataset.sig !== tanda) {
+    let html = '', kelompok = null;
+    opsi.forEach(o => {
+      if (o.kelompok !== kelompok) {
+        if (kelompok) html += '</optgroup>';
+        if (o.kelompok) html += '<optgroup label="' + esc(o.kelompok) + '">';
+        kelompok = o.kelompok;
+      }
+      html += '<option value="' + esc(o.nilai) + '">' + esc(o.label) + '</option>';
+    });
+    if (kelompok) html += '</optgroup>';
+    sel.innerHTML = html;
+    sel.dataset.sig = tanda;
+  }
+  sel.value = opsi.some(o => o.nilai === nilai) ? nilai : '';
+  return sel.value;
+}
+function isiSaringanBeranda() {
+  const opsiRek = [{ nilai: '', label: 'Semua rekening' }];
+  KELOMPOK_REKENING.forEach(k => {
+    const d = daftarRekening(k);
+    // Pilihan untuk satu kelompok utuh hanya berguna bila kelompok itu memiliki lebih dari satu rekening.
+    if (d.length > 1) opsiRek.push({ nilai: 'g:' + k, label: ikonKelompok[k] + ' Semua ' + labelKelompok[k].toLowerCase() });
+    d.forEach(n => opsiRek.push({ nilai: 'a:' + n, label: labelRekening(n), kelompok: labelKelompok[k] }));
+  });
+  state.filterRekening = isiPilihan($('#filter-rekening'), opsiRek, state.filterRekening, JSON.stringify(opsiRek));
+  const opsiSum = [{ nilai: '', label: 'Semua sumber uang' }].concat(daftarSumberUang().map(n => ({ nilai: n, label: n })));
+  state.filterSumber = isiPilihan($('#filter-sumber'), opsiSum, state.filterSumber, JSON.stringify(opsiSum));
+}
+// Saldo seluruh waktu per rekening (dikelompokkan tunai / non-tunai) dan per sumber uang, pada panel yang bisa dibuka di beranda.
+function renderSaldo() {
+  const baris = (label, nilai, tebal) => '<div class="saldo-row' + (tebal ? ' total' : '') + '"><span class="saldo-name">' + label + '</span><span class="saldo-amt ' + (nilai < 0 ? 'neg' : nilai > 0 ? 'pos' : '') + '">' + (nilai < 0 ? '−' : '') + fmtUang(Math.abs(nilai)) + '</span></div>';
+  const kosong = '<p class="muted small">Belum ada transaksi.</p>';
+  const jumlah = (daftar, o) => daftar.reduce((a, x) => a + x[o], 0);
+  let html = '';
+  KELOMPOK_REKENING.forEach(k => {
+    const daftar = ringkasPerNama(txKelompokRekening(state.tx, k), ambilRekening, daftarRekening(k));
+    if (!daftar.length) return;
+    html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => baris(esc(labelRekening(o.nama)), o.selisih)).join('') +
+      baris('Total ' + labelKelompok[k], jumlah(daftar, 'selisih'), true);
+  });
+  $('#saldo-rekening').innerHTML = html || kosong;
+  const sumber = ringkasPerNama(state.tx, ambilSumber, urutanSumber());
+  $('#saldo-sumber').innerHTML = sumber.length
+    ? sumber.map(o => baris(esc(o.nama), o.selisih)).join('') + baris('Total', jumlah(sumber, 'selisih'), true)
+    : kosong;
+}
+
 function renderBeranda() {
   const pilih = $('#home-month');
   if (pilih) { if (pilih.tagName === 'SELECT') isiOpsiBulan(pilih, state.month); else pilih.value = state.month; }
@@ -1106,15 +1450,21 @@ function renderBeranda() {
   $('#sum-selisih').textContent = (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih));
   $('#sum-selisih').className = 'sum-value ' + (r.selisih >= 0 ? 'pos' : 'neg');
   $('#sum-label').textContent = r.selisih >= 0 ? 'Surplus bulan ini' : 'Defisit bulan ini';
-  $('#home-saldo').textContent = fmtUang(jumlahkan(state.tx, 'masuk') - jumlahkan(state.tx, 'keluar'));
-  $('#home-saldo').className = jumlahkan(state.tx, 'masuk') - jumlahkan(state.tx, 'keluar') < 0 ? 'neg' : '';
+  const saldo = jumlahkan(state.tx, 'masuk') - jumlahkan(state.tx, 'keluar');
+  $('#home-saldo').textContent = fmtUang(saldo);
+  $('#home-saldo').className = saldo < 0 ? 'neg' : '';
   $('#home-saldo').style.color = '';
   $$('#filter-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.filter === state.filter));
+  isiSaringanBeranda();
+  renderSaldo();
 
-  let tx = r.tx.filter(t => state.filter === 'semua' || t.jenis === state.filter);
-  if (state.cari) { const q = state.cari.toLowerCase(); tx = tx.filter(t => (t.catatan + ' ' + t.kategori).toLowerCase().includes(q)); }
+  // Ringkasan bulanan di atas tidak terpengaruh saringan rekening dan sumber uang; keduanya hanya menyaring daftar transaksi.
+  const tersaring = !!(state.filterRekening || state.filterSumber);
+  $('#filter-reset').classList.toggle('hidden', !tersaring);
+  let tx = r.tx.filter(t => (state.filter === 'semua' || t.jenis === state.filter) && cocokRekening(t) && (!state.filterSumber || namaSumber(t) === state.filterSumber));
+  if (state.cari) { const q = state.cari.toLowerCase(); tx = tx.filter(t => (t.catatan + ' ' + t.kategori + ' ' + t.rekening + ' ' + namaSumber(t)).toLowerCase().includes(q)); }
   tx.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.createdAt - a.createdAt);
-  $('#sum-jumlah').textContent = tx.length ? tx.length + ' transaksi' + (state.cari ? ' (hasil pencarian)' : '') : '';
+  $('#sum-jumlah').textContent = tx.length ? tx.length + ' transaksi' + (state.cari ? ' (hasil pencarian)' : tersaring ? ' (hasil filter)' : '') : '';
 
   const list = $('#tx-list');
   if (!state.tx.length) {
@@ -1122,7 +1472,7 @@ function renderBeranda() {
     return;
   }
   if (!tx.length) {
-    list.innerHTML = '<div class="empty"><strong>Tidak ada transaksi</strong>Tidak ada transaksi yang cocok untuk filter periode ' + fmtBulanPanjang(state.month) + ' ini.</div>';
+    list.innerHTML = '<div class="empty"><strong>Tidak ada transaksi</strong>Tidak ada transaksi yang cocok' + (tersaring || state.cari ? ' dengan filter ini' : '') + ' pada ' + fmtBulanPanjang(state.month) + '.' + (tersaring ? ' Tekan "Hapus Filter" untuk melihat semua transaksi.' : '') + '</div>';
     return;
   }
   const kelompok = new Map();
@@ -1134,10 +1484,11 @@ function renderBeranda() {
     item.forEach(t => {
       const k = kategoriInfo(t.kategori, t.jenis);
       const warna = warnaKategori(t.kategori);
-      const sub = esc(t.catatan || (t.sumber === 'ocr' ? 'Dari struk' : 'Tanpa catatan'));
       html += '<button type="button" class="tx-item" data-id="' + esc(t.id) + '">' +
         '<span class="avatar" style="background:' + warna + '22">' + k.ikon + '</span>' +
-        '<span class="tx-main"><span class="tx-title">' + esc(t.kategori) + (t.sumber === 'ocr' ? '<span class="tag">OCR</span>' : '') + '</span><span class="tx-sub">' + sub + '</span></span>' +
+        '<span class="tx-main"><span class="tx-title">' + esc(t.kategori) + (t.sumber === 'ocr' ? '<span class="tag">OCR</span>' : '') + '</span>' +
+        (t.catatan ? '<span class="tx-sub">' + esc(t.catatan) + '</span>' : '') +
+        '<span class="tx-meta">' + esc(labelRekening(t.rekening)) + ' · ' + esc(namaSumber(t)) + '</span></span>' +
         '<span class="tx-amount ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</span></button>';
     });
     html += '</div>';
@@ -1151,6 +1502,32 @@ function isiOpsiKategori(jenis, terpilih) {
   const daftar = kategoriList(jenis);
   sel.innerHTML = daftar.map(k => '<option value="' + esc(k.nama) + '">' + esc(k.nama) + '</option>').join('');
   if (terpilih && daftar.some(k => k.nama === terpilih)) sel.value = terpilih;
+}
+// Pilihan rekening pada form: kelompok tunai lebih dahulu, lalu non-tunai. Transaksi baru memakai rekening yang terakhir dipakai.
+function isiOpsiRekening(terpilih) {
+  const sel = $('#tx-rekening'), r = rekeningSetelan(), semua = semuaRekeningSetelan();
+  const diDaftar = n => semua.some(x => x.toLowerCase() === n.toLowerCase());
+  const opsi = daftar => daftar.map(n => '<option value="' + esc(n) + '">' + esc(labelRekening(n)) + '</option>').join('');
+  let html = '';
+  if (r.tunai.length) html += '<optgroup label="Tunai">' + opsi(r.tunai) + '</optgroup>';
+  if (r.nontunai.length) html += '<optgroup label="Non-Tunai">' + opsi(r.nontunai) + '</optgroup>';
+  let nilai = terpilih || '';
+  if (nilai && !diDaftar(nilai)) {
+    // Rekening transaksi ini sudah tidak ada di daftar: tetap ditampilkan agar nilainya tidak berubah tanpa disadari.
+    html += '<option value="' + esc(nilai) + '">' + esc(labelRekening(nilai)) + '</option>';
+  } else if (!nilai) nilai = S.rekeningTerakhir && diDaftar(S.rekeningTerakhir) ? S.rekeningTerakhir : (r.tunai[0] || r.nontunai[0] || '');
+  sel.innerHTML = html;
+  sel.value = nilai;
+}
+// Sumber uang kosong berarti "Belum ditentukan"; transaksi baru memakai sumber uang yang terakhir dipakai.
+function isiOpsiSumberUang(terpilih) {
+  const sel = $('#tx-sumber-uang'), daftar = daftarSumberSetelan();
+  let html = '<option value="">' + SUMBER_BELUM + '</option>' + daftar.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  let nilai = terpilih || '';
+  if (nilai && !daftar.some(n => n.toLowerCase() === nilai.toLowerCase())) html += '<option value="' + esc(nilai) + '">' + esc(nilai) + '</option>';
+  else if (!nilai) nilai = daftar.includes(S.sumberUangTerakhir) ? S.sumberUangTerakhir : '';
+  sel.innerHTML = html;
+  sel.value = nilai;
 }
 function formatInputJumlah(el) {
   const bagian = el.value.split(',');
@@ -1169,6 +1546,8 @@ function bukaFormTx(id, awal) {
   $('#tx-jumlah').value = (t ? t.jumlah : awal && awal.jumlah || 0) ? Number(t ? t.jumlah : awal.jumlah).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '';
   $('#tx-tanggal').value = t ? t.tanggal : (awal && awal.tanggal) || toISODate(new Date());
   $('#tx-catatan').value = t ? t.catatan : (awal && awal.catatan) || '';
+  isiOpsiRekening(t ? t.rekening : awal && awal.rekening);
+  isiOpsiSumberUang(t ? t.sumberUang : awal && awal.sumberUang);
   $('#tx-btn-hapus').classList.toggle('hidden', !t);
   $('#tx-btn-ocr').classList.toggle('hidden', !!t);
   $('#tx-ocr-note').hidden = state.pendingSumber !== 'ocr';
@@ -1182,8 +1561,12 @@ function simpanFormTx(e) {
   if (!tanggal) return toast('Tanggal transaksi belum valid.', true);
   const data = {
     jenis: $('#tx-jenis button.active').dataset.jenis, tanggal, kategori: $('#tx-kategori').value,
-    jumlah, catatan: $('#tx-catatan').value.trim(), sumber: state.pendingSumber
+    jumlah, catatan: $('#tx-catatan').value.trim(), sumber: state.pendingSumber,
+    rekening: $('#tx-rekening').value, sumberUang: $('#tx-sumber-uang').value
   };
+  // Rekening dan sumber uang yang terakhir dipakai menjadi pilihan awal pada transaksi berikutnya.
+  S.rekeningTerakhir = data.rekening;
+  S.sumberUangTerakhir = data.sumberUang;
   const id = state.editingId;
   tutupModal('modal-tx');
   if (id) { ubahTx(id, data); toast('Transaksi diperbarui'); }
@@ -1235,12 +1618,23 @@ function renderGrafikBatang() {
   wadah.innerHTML = svg;
 }
 
+// Deret yang digambar pada donat menurut dimensi pilihan (kategori, sumber uang, atau rekening) untuk bulan dan jenis terpilih.
+// Kategori diurutkan menurut nilai; sumber uang dan rekening mengikuti urutan daftar agar warnanya tetap.
+// Nilai tiap bagian adalah jumlah uang pada jenis transaksi yang dipilih, bukan banyaknya transaksinya.
+function deretDonat() {
+  const tx = state.tx.filter(t => diBulan(t, state.month) && t.jenis === state.chartType);
+  if (state.donutDim === 'sumber') return ringkasPerNama(tx, ambilSumber, urutanSumber()).map(o => ({ nama: o.nama, jumlah: o[state.chartType] }));
+  if (state.donutDim === 'rekening') return ringkasPerNama(tx, ambilRekening, semuaRekening()).map(o => ({ nama: o.nama, jumlah: o[state.chartType] }));
+  return perKategori(tx);
+}
+const warnaDonat = nama => state.donutDim === 'sumber' ? warnaSumber(nama) : state.donutDim === 'rekening' ? warnaRekening(nama) : warnaKategori(nama);
+
 function renderDonat() {
   const jenis = state.chartType;
-  const tx = state.tx.filter(t => diBulan(t, state.month) && t.jenis === jenis);
-  const total = jumlahkan(tx, jenis);
-  const kat = perKategori(tx);
-  $('#donut-title').textContent = TEKS[jenis] + ' per Kategori';
+  const total = jumlahkan(state.tx.filter(t => diBulan(t, state.month) && t.jenis === jenis), jenis);
+  const kat = deretDonat();
+  const namaDimensi = LABEL_DIM[state.donutDim] || LABEL_DIM.kategori;
+  $('#donut-title').textContent = TEKS[jenis] + ' per ' + namaDimensi;
   const pilih = $('#donut-month');
   if (pilih) { if (pilih.tagName === 'SELECT') isiOpsiBulan(pilih, state.month); else pilih.value = state.month; }
 
@@ -1249,7 +1643,7 @@ function renderDonat() {
   if (!total) {
     paths = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--surface-2)" stroke-width="28"/>';
   } else if (kat.length === 1) {
-    paths = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + warnaKategori(kat[0].nama) + '" stroke-width="28"/>';
+    paths = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + warnaDonat(kat[0].nama) + '" stroke-width="28"/>';
   } else {
     const celah = 0.03;
     let mulai = -Math.PI / 2;
@@ -1259,20 +1653,111 @@ function renderDonat() {
       const besar = busur > Math.PI ? 1 : 0;
       paths += '<path class="seg" data-i="' + i + '" d="M' + (cx + r * Math.cos(mulai)).toFixed(2) + ' ' + (cy + r * Math.sin(mulai)).toFixed(2) +
         ' A' + r + ' ' + r + ' 0 ' + besar + ' 1 ' + (cx + r * Math.cos(akhir)).toFixed(2) + ' ' + (cy + r * Math.sin(akhir)).toFixed(2) +
-        '" fill="none" stroke="' + warnaKategori(k.nama) + '" stroke-width="28"/>';
+        '" fill="none" stroke="' + warnaDonat(k.nama) + '" stroke-width="28"/>';
       mulai += (k.jumlah / total) * Math.PI * 2;
     });
   }
   const teksTengah = total >= 1e8 ? ringkas(total) : fmtUang(total);
-  $('#chart-donut').innerHTML = '<svg viewBox="0 0 240 240" class="chart" role="img" aria-label="Grafik donat ' + TEKS[jenis].toLowerCase() + ' per kategori">' + paths +
+  $('#chart-donut').innerHTML = '<svg viewBox="0 0 240 240" class="chart" role="img" aria-label="Grafik donat ' + TEKS[jenis].toLowerCase() + ' per ' + namaDimensi.toLowerCase() + '">' + paths +
     '<text x="120" y="117" text-anchor="middle" class="donut-total">' + teksTengah + '</text>' +
     '<text x="120" y="136" text-anchor="middle" class="ax">Total ' + TEKS[jenis].toLowerCase() + '</text></svg>';
+  const label = k => (state.donutDim === 'rekening' ? ikonRekening(k.nama) + ' ' : '') + k.nama;
   $('#donut-legend').innerHTML = kat.length
-    ? kat.map(k => '<li><span class="dot" style="background:' + warnaKategori(k.nama) + ';margin-right:0"></span><span class="leg-name">' + esc(k.nama) + '</span><span class="leg-val">' + fmtUang(k.jumlah) + '</span><span class="leg-pct">' + (k.jumlah / total * 100).toFixed(1) + '%</span></li>').join('')
+    ? kat.map(k => '<li><span class="dot" style="background:' + warnaDonat(k.nama) + ';margin-right:0"></span><span class="leg-name">' + esc(label(k)) + '</span><span class="leg-val">' + fmtUang(k.jumlah) + '</span><span class="leg-pct">' + (k.jumlah / total * 100).toFixed(1) + '%</span></li>').join('')
     : '<li><span class="dot" style="background:var(--border);margin-right:0"></span><span class="leg-name muted">Belum ada data pada ' + fmtBulan(state.month) + '</span><span></span><span></span></li>';
 }
 
-function renderGrafik() { renderGrafikBatang(); renderDonat(); }
+// ---------- Grafik tren bertumpuk ----------
+// Data grafik tren: untuk setiap bulan pada rentang terpilih, jumlah menurut dimensi (sumber uang, rekening, atau kelompok tunai/non-tunai).
+// Deret yang tidak ada nilainya tidak digambar.
+function dataTren() {
+  const dim = state.trenDim, jenis = state.trenType;
+  const bulan = daftarBulanTerakhir(state.trenMonths);
+  const urutan = dim === 'sumber' ? urutanSumber() : dim === 'rekening' ? semuaRekening() : ['Tunai', 'Non-Tunai'];
+  const ambil = dim === 'sumber' ? ambilSumber : dim === 'rekening' ? ambilRekening : ambilKelompok;
+  const warna = dim === 'kelompok' ? n => n === 'Tunai' ? WARNA_TUNAI : WARNA_NONTUNAI : dim === 'sumber' ? warnaSumber : warnaRekening;
+  const posisi = new Map(bulan.map((m, i) => [m.key, i]));
+  const nilai = new Map();
+  state.tx.forEach(t => {
+    if (t.jenis !== jenis) return;
+    const i = posisi.get(t.tanggal.slice(0, 7));
+    if (i === undefined) return;
+    const n = ambil(t);
+    if (!nilai.has(n)) nilai.set(n, bulan.map(() => 0));
+    nilai.get(n)[i] += t.jumlah;
+  });
+  const tingkat = n => { const i = urutan.indexOf(n); return i < 0 ? urutan.length : i; };
+  const deret = Array.from(nilai, ([nama, v]) => ({ nama, nilai: v, total: v.reduce((a, b) => a + b, 0), warna: warna(nama) }))
+    .filter(d => d.total > 0).sort((a, b) => tingkat(a.nama) - tingkat(b.nama));
+  const maks = Math.max(0, ...bulan.map((_, i) => deret.reduce((a, d) => a + d.nilai[i], 0)));
+  return { bulan, deret, maks };
+}
+
+function renderTren() {
+  const wadah = $('#chart-tren');
+  if (!wadah) return;
+  const jenis = state.trenType;
+  const namaDimensi = LABEL_DIM[state.trenDim] || LABEL_DIM.sumber;
+  const { bulan, deret, maks } = dataTren();
+  $('#tren-title').textContent = 'Tren ' + TEKS[jenis] + ' per ' + namaDimensi;
+  if (!maks) {
+    wadah.innerHTML = '<div class="chart-empty">Belum ada ' + TEKS[jenis].toLowerCase() + ' pada ' + state.trenMonths + ' bulan terakhir.</div>';
+    $('#tren-legend').innerHTML = '';
+    return;
+  }
+  const W = Math.max(300, wadah.clientWidth || 360);
+  const H = W < 480 ? 260 : 300;
+  const padK = 52, padKanan = 12, padAtas = 18, padBawah = 38;
+  const iw = W - padK - padKanan, ih = H - padAtas - padBawah;
+  const langkah = skalaBagus(maks / 4);
+  const puncak = Math.ceil(maks / langkah) * langkah;
+  const y = v => padAtas + ih - (v / puncak) * ih;
+  const lebarGrup = iw / bulan.length, lebarBar = Math.min(36, lebarGrup * 0.6);
+  const padatan = bulan.length > 8 ? 2 : bulan.length > 6 ? 1 : 0;
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="chart" role="img" aria-label="Grafik batang bertumpuk tren ' + TEKS[jenis].toLowerCase() + ' per ' + namaDimensi.toLowerCase() + '">';
+  for (let v = 0; v <= puncak; v += langkah) {
+    svg += '<line x1="' + padK + '" x2="' + (W - padKanan) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--border)"' + (v ? ' stroke-dasharray="3 4"' : '') + '/>';
+    svg += '<text x="' + (padK - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" class="ax">' + ringkas(v) + '</text>';
+  }
+  bulan.forEach((m, i) => {
+    const cx = padK + lebarGrup * i + lebarGrup / 2;
+    const x = cx - lebarBar / 2;
+    let atas = 0, segmen = '';
+    deret.forEach((d, s) => {
+      const v = d.nilai[i];
+      if (!v) return;
+      const y1 = y(atas), y2 = y(atas + v);
+      atas += v;
+      segmen += '<rect class="seg-tren" data-b="' + i + '" data-s="' + s + '" x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + lebarBar.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '" fill="' + d.warna + '"/>';
+    });
+    svg += '<g class="bar-g">' +
+      // Bidang tembus pandang setinggi kolom: menyimpan total bulan untuk tooltip dan menangkap sentuhan pada batang yang pendek.
+      '<rect data-b="' + i + '" x="' + (cx - lebarGrup / 2).toFixed(1) + '" y="' + padAtas + '" width="' + lebarGrup.toFixed(1) + '" height="' + ih + '" fill="transparent"/>';
+    if (atas) {
+      // Sudut atas batang dibulatkan dengan memotong segmen di dalamnya, sehingga setiap segmen tetap rata dengan segmen di bawahnya.
+      svg += '<clipPath id="tren-klip-' + i + '"><rect x="' + x.toFixed(1) + '" y="' + y(atas).toFixed(1) + '" width="' + lebarBar.toFixed(1) + '" height="' + (y(0) - y(atas)).toFixed(1) + '" rx="5"/></clipPath>' +
+        '<g clip-path="url(#tren-klip-' + i + ')">' + segmen + '</g>';
+    }
+    svg += '<text x="' + cx + '" y="' + (H - padBawah + 16) + '" text-anchor="middle" class="ax">' + (i % (padatan + 1) === 0 ? m.label : '') + '</text>' +
+      (m.label === 'Jan' || i === 0 ? '<text x="' + cx + '" y="' + (H - padBawah + 29) + '" text-anchor="middle" class="ax">' + m.key.slice(2, 4) + '</text>' : '') + '</g>';
+  });
+  svg += '</svg>';
+  wadah.innerHTML = svg;
+
+  const totalSemua = deret.reduce((a, d) => a + d.total, 0);
+  const label = d => (state.trenDim === 'rekening' ? labelRekening(d.nama) : d.nama);
+  $('#tren-legend').innerHTML = deret.map(d => '<li><span class="dot" style="background:' + d.warna + ';margin-right:0"></span><span class="leg-name">' + esc(label(d)) + '</span><span class="leg-val">' + fmtUang(d.total) + '</span><span class="leg-pct">' + (d.total / totalSemua * 100).toFixed(1) + '%</span></li>').join('');
+}
+
+function renderGrafik() { renderGrafikBatang(); renderDonat(); renderTren(); }
+
+// ---------- Tooltip ----------
+function posisiTooltip(tip, e) {
+  tip.style.display = 'block';
+  const x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, e.clientX - tip.offsetWidth / 2));
+  tip.style.left = x + 'px';
+  tip.style.top = (e.clientY - tip.offsetHeight - 14) + 'px';
+}
 
 // Tooltip untuk elemen grafik yang punya data-i
 function pasangTooltip(wadahSel, ambilTeks) {
@@ -1284,14 +1769,40 @@ function pasangTooltip(wadahSel, ambilTeks) {
     if (!g || !wadah.contains(g)) { tip.style.display = 'none'; aktif = -1; return; }
     const i = +g.dataset.i;
     if (i !== aktif) { tip.textContent = ambilTeks(i); aktif = i; }
-    tip.style.display = 'block';
-    const x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, e.clientX - tip.offsetWidth / 2));
-    tip.style.left = x + 'px';
-    tip.style.top = (e.clientY - tip.offsetHeight - 14) + 'px';
+    posisiTooltip(tip, e);
   };
   wadah.addEventListener('pointermove', tampilkan);
   wadah.addEventListener('pointerdown', tampilkan);
   wadah.addEventListener('pointerleave', () => { tip.style.display = 'none'; aktif = -1; });
+}
+
+// Tooltip grafik tren: pada satu segmen ditampilkan nilai deret itu, di tempat lain pada kolom itu ditampilkan total bulannya.
+// Segmen lain pada bulan yang sama diredupkan supaya segmen yang disentuh terlihat jelas.
+function pasangTooltipTren() {
+  const wadah = $('#chart-tren');
+  const tip = $('#tooltip');
+  let kunci = '';
+  const tampilkan = e => {
+    const el = e.target.closest && e.target.closest('[data-b]');
+    if (!el || !wadah.contains(el)) { tip.style.display = 'none'; kunci = ''; return; }
+    const b = el.dataset.b, s = el.dataset.s;
+    if (kunci !== b + '|' + s) {
+      const { bulan, deret } = dataTren();
+      const total = deret.reduce((a, d) => a + d.nilai[b], 0);
+      let teks = fmtBulan(bulan[b].key) + ' · Total ' + fmtUang(total);
+      if (s !== undefined && deret[s]) teks = fmtBulan(bulan[b].key) + ' · ' + deret[s].nama + ': ' + fmtUang(deret[s].nilai[b]) + (total ? ' (' + (deret[s].nilai[b] / total * 100).toFixed(1) + '%)' : '');
+      tip.textContent = teks;
+      kunci = b + '|' + s;
+      wadah.querySelectorAll('.seg-tren').forEach(x => { x.style.opacity = s !== undefined && x.dataset.b === b && x.dataset.s !== s ? 0.35 : 1; });
+    }
+    posisiTooltip(tip, e);
+  };
+  wadah.addEventListener('pointermove', tampilkan);
+  wadah.addEventListener('pointerdown', tampilkan);
+  wadah.addEventListener('pointerleave', () => {
+    tip.style.display = 'none'; kunci = '';
+    wadah.querySelectorAll('.seg-tren').forEach(x => { x.style.opacity = 1; });
+  });
 }
 
 // ===================== BAGIAN 3: LAPORAN BULANAN =====================
@@ -1304,6 +1815,61 @@ function htmlTabelKategori(daftar, total) {
       '<span class="kat-amt">' + fmtUang(k.jumlah) + '</span>' +
       '<span class="kat-sub"><span class="bar"><i style="width:' + (k.jumlah / maks * 100).toFixed(1) + '%;background:' + warnaKategori(k.nama) + '"></i></span><span>' + pct.toFixed(1) + '%</span></span></div>';
   }).join('');
+}
+
+// ---------- Tabel per sumber uang dan per rekening ----------
+// Bahan perbandingan untuk satu bulan laporan: ringkasan bulan itu, angka bulan lalu, dan saldo sampai akhir bulan laporan.
+function konteksBagi(key, ambil, urutan) {
+  const p = key.split('-').map(Number);
+  const batas = monthKey(new Date(p[0], p[1], 1)); // tanggal 1 bulan berikutnya: transaksi sebelum tanggal itu ikut di dalam saldo
+  return {
+    key,
+    r: ringkasanBulan(key),
+    lalu: ringkasPerNama(ringkasanBulan(bulanLalu(key)).tx, ambil, urutan),
+    saldo: ringkasPerNama(state.tx.filter(t => t.tanggal < batas), ambil, urutan)
+  };
+}
+const tandaUang = n => (n < 0 ? '−' : '') + fmtUang(Math.abs(n));
+// Satu baris: selisih bulan ini, rincian masuk/keluar, porsi dan perubahan pengeluaran terhadap bulan lalu, lalu saldo.
+// "ikon" = tampilkan ikon tunai/non-tunai (untuk rekening); tanpa itu ditampilkan titik warna sumber uang seperti pada grafik.
+function barisBagi(o, ctx, ikon) {
+  const { r, lalu, saldo, key } = ctx;
+  const sebelumnya = lalu.find(x => x.nama === o.nama);
+  const ubah = sebelumnya && sebelumnya.keluar ? (o.keluar - sebelumnya.keluar) / sebelumnya.keluar * 100 : null;
+  const keterangan = [];
+  if (r.keluar && o.keluar) keterangan.push((o.keluar / r.keluar * 100).toFixed(1) + '% dari pengeluaran');
+  if (ubah !== null) keterangan.push((ubah >= 0 ? '▲ ' : '▼ ') + Math.abs(ubah).toFixed(1) + '% pengeluaran dari bulan lalu');
+  else if (o.keluar) keterangan.push('belum ada pengeluaran pada bulan lalu');
+  const s = saldo.find(x => x.nama === o.nama);
+  return '<div class="bagi-row">' +
+    '<span class="bagi-name">' + (ikon ? esc(labelRekening(o.nama)) : '<span class="dot" style="background:' + warnaSumber(o.nama) + '"></span>' + esc(o.nama)) + '</span>' +
+    '<span class="bagi-amt ' + (o.selisih < 0 ? 'neg' : o.selisih > 0 ? 'pos' : '') + '">' + tandaUang(o.selisih) + '</span>' +
+    '<span class="bagi-sub">Masuk ' + fmtUang(o.masuk) + ' · Keluar ' + fmtUang(o.keluar) + '</span>' +
+    (keterangan.length ? '<span class="bagi-sub">' + keterangan.join(' · ') + '</span>' : '') +
+    '<span class="bagi-sub">Saldo s.d. ' + fmtBulan(key) + ': ' + tandaUang(s ? s.selisih : 0) + '</span>' +
+    '</div>';
+}
+const barisTotalBagi = (label, nilai) => '<div class="bagi-total"><span>' + label + '</span><span class="' + (nilai < 0 ? 'neg' : nilai > 0 ? 'pos' : '') + '">' + tandaUang(nilai) + '</span></div>';
+const tanpaTransaksi = '<p class="muted small">Tidak ada transaksi pada bulan ini.</p>';
+
+function htmlTabelSumber(key) {
+  const ctx = konteksBagi(key, ambilSumber, urutanSumber());
+  if (!ctx.r.tx.length) return tanpaTransaksi;
+  const daftar = ringkasPerNama(ctx.r.tx, ambilSumber, urutanSumber());
+  return daftar.map(o => barisBagi(o, ctx, false)).join('') + barisTotalBagi('Total', ctx.r.selisih);
+}
+// Rekening dikelompokkan menjadi tunai dan non-tunai, masing-masing dengan jumlah seluruh kelompoknya.
+function htmlTabelRekening(key) {
+  const ctx = konteksBagi(key, ambilRekening, semuaRekening());
+  if (!ctx.r.tx.length) return tanpaTransaksi;
+  let html = '';
+  KELOMPOK_REKENING.forEach(k => {
+    const daftar = ringkasPerNama(txKelompokRekening(ctx.r.tx, k), ambilRekening, daftarRekening(k));
+    if (!daftar.length) return;
+    html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => barisBagi(o, ctx, true)).join('') +
+      barisTotalBagi('Total ' + labelKelompok[k], daftar.reduce((a, o) => a + o.selisih, 0));
+  });
+  return html + barisTotalBagi('Total seluruh rekening', ctx.r.selisih);
 }
 
 function renderLaporan() {
@@ -1327,19 +1893,22 @@ function renderLaporan() {
     '<div class="card"><span class="stat-label">Jumlah Transaksi</span><span class="stat-value">' + r.jumlah + '</span><span class="stat-delta">' + r.tx.filter(t => t.jenis === 'keluar').length + ' keluar · ' + r.tx.filter(t => t.jenis === 'masuk').length + ' masuk</span></div>' +
     '<div class="card"><span class="stat-label">Transaksi Terbesar</span><span class="stat-value">' + (r.tx.length ? fmtUang(Math.max(...r.tx.map(t => t.jumlah))) : 'Rp 0') + '</span><span class="stat-delta">Nilai tertinggi bulan ini</span></div>';
 
+  // Tabel per sumber uang dan per rekening lebih dahulu, karena keduanya yang membedakan asal dan tempat uang.
+  $('#report-sumber').innerHTML = htmlTabelSumber(key);
+  $('#report-rekening').innerHTML = htmlTabelRekening(key);
   $('#report-kat-keluar').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'keluar')), r.keluar);
   $('#report-kat-masuk').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'masuk')), r.masuk);
 
   const top = r.tx.filter(t => t.jenis === 'keluar').sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
   $('#report-top').innerHTML = top.length
-    ? top.map(t => '<li><span class="top-main"><b>' + fmtTanggal(t.tanggal) + '</b> · ' + esc(t.kategori) + (t.catatan ? ' — ' + esc(t.catatan) : '') + '</span><span class="top-amt">' + fmtUang(t.jumlah) + '</span></li>').join('')
+    ? top.map(t => '<li><span class="top-main"><b>' + fmtTanggal(t.tanggal) + '</b> · ' + esc(t.kategori) + (t.catatan ? ' — ' + esc(t.catatan) : '') + '<span class="muted"> · ' + esc(namaSumber(t)) + '</span></span><span class="top-amt">' + fmtUang(t.jumlah) + '</span></li>').join('')
     : '<li class="muted">Tidak ada pengeluaran pada bulan ini.</li>';
 
   const urut = r.tx.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.createdAt - b.createdAt);
   $('#report-table tbody').innerHTML = urut.map(t =>
-    '<tr><td>' + fmtTanggal(t.tanggal) + '</td><td>' + esc(t.kategori) + '</td><td class="wrap">' + esc(t.catatan || '—') + '</td><td class="num ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</td></tr>').join('')
-    || '<tr><td colspan="4" class="muted">Belum ada transaksi pada bulan ini.</td></tr>';
-  $('#report-table tfoot').innerHTML = '<tr><td colspan="3"><b>Saldo bulan ini</b></td><td class="num"><b class="' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</b></td></tr>';
+    '<tr><td>' + fmtTanggal(t.tanggal) + '</td><td>' + esc(t.kategori) + '</td><td class="wrap">' + esc(t.catatan || '—') + '</td><td>' + esc(t.rekening) + '</td><td>' + esc(namaSumber(t)) + '</td><td class="num ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</td></tr>').join('')
+    || '<tr><td colspan="6" class="muted">Belum ada transaksi pada bulan ini.</td></tr>';
+  $('#report-table tfoot').innerHTML = '<tr><td colspan="5"><b>Saldo bulan ini</b></td><td class="num"><b class="' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</b></td></tr>';
 }
 
 // ===================== BAGIAN 4: OCR STRUK =====================
@@ -1594,10 +2163,11 @@ async function permintaanSheet(payload) {
 const barisKeluar = t => Object.fromEntries(HEADERS.map(h => [h, t[h]]));
 
 // Membandingkan isi dua transaksi tanpa cap waktu: sama bila semua kolom isinya sama.
-const samaIsi = (a, b) => !!a && !!b && a.jenis === b.jenis && a.tanggal === b.tanggal && a.kategori === b.kategori && a.jumlah === b.jumlah && a.catatan === b.catatan && a.sumber === b.sumber;
+const samaIsi = (a, b) => !!a && !!b && a.jenis === b.jenis && a.tanggal === b.tanggal && a.kategori === b.kategori && a.jumlah === b.jumlah && a.catatan === b.catatan && a.sumber === b.sumber && a.rekening === b.rekening && a.sumberUang === b.sumberUang;
 const idBaris = r => String((r && r.id) || '').trim();
-// Versi kode Apps Script pertama yang memberi id kepada baris yang ditambahkan langsung di spreadsheet.
-const VERSI_SCRIPT_MIN = 2;
+// Versi kode Apps Script pertama yang menyimpan rekening dan sumber uang (sekaligus memberi id kepada baris yang ditambahkan
+// langsung di spreadsheet dan menambahkan judul dua kolom baru pada lembar lama).
+const VERSI_SCRIPT_MIN = 3;
 
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
@@ -1607,15 +2177,22 @@ async function sinkronisasi(diam) {
     const sejak = S.lastSync || 0;
     const tercermin = id => !!(S.remoteIds || {})[id];
     const dihapusLokal = id => !!(S.tombstones || {})[id];
+    const lokalById = new Map(state.tx.map(t => [t.id, t]));
     // Spreadsheet dibaca lebih dahulu, sebelum data lokal dikirim, supaya perubahan yang dibuat langsung di spreadsheet ikut dipertimbangkan.
     const bacaSheet = async () => {
       const hasil = await permintaanSheet(null);
       if (hasil.script) S.scriptVersion = hasil.script;
-      return (hasil.rows || []).map(r => ({ id: idBaris(r), tx: normalizeTx(r) }));
+      // Kode Apps Script versi lama belum menyimpan rekening dan sumber uang. Untuk baris yang sudah ada di aplikasi, nilai lokal
+      // keduanya tetap dipakai, sehingga pilihan pengguna tidak hilang hanya karena spreadsheet belum memiliki kolom itu.
+      const skripLama = S.scriptVersion < VERSI_SCRIPT_MIN;
+      return (hasil.rows || []).map(r => {
+        const l = skripLama ? lokalById.get(idBaris(r)) : null;
+        const tx = normalizeTx(r);
+        return { id: idBaris(r), tx: l && tx ? Object.assign({}, tx, { rekening: l.rekening, sumberUang: l.sumberUang }) : tx };
+      });
     };
     const jauh = await bacaSheet();
     const idJauh = new Set(jauh.map(r => r.id));
-    const lokalById = new Map(state.tx.map(t => [t.id, t]));
     const gabungan = [];
     const kirim = new Set();
     let dariSheet = 0;
@@ -1682,8 +2259,8 @@ async function sinkronisasi(diam) {
   return sedangSinkron;
 }
 
-// Kode Apps Script versi lama tidak memberi id kepada baris yang ditambahkan langsung di spreadsheet,
-// sehingga baris itu tidak bisa muncul di aplikasi sebelum kodenya diperbarui.
+// Kode Apps Script versi lama tidak menyimpan rekening dan sumber uang, dan versi yang lebih lama lagi tidak memberi id
+// kepada baris yang ditambahkan langsung di spreadsheet, sehingga isi lembar tidak selalu muncul di aplikasi.
 function tampilkanPeringatanSkrip() {
   const el = $('#peringatan-skrip');
   if (el) el.classList.toggle('hidden', !(S.sheetUrl && S.scriptVersion && S.scriptVersion < VERSI_SCRIPT_MIN));
@@ -1824,39 +2401,100 @@ function concatUint8(daftar) {
   return hasil;
 }
 const kolomHuruf = i => { let s = ''; i++; while (i > 0) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; };
-function buatXlsx(baris, kolom, lebar, namaLembar) {
-  const sel = (ref, v) => (typeof v === 'number' && isFinite(v)) ? '<c r="' + ref + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escXml(v) + '</t></is></c>';
-  const semua = [kolom].concat(baris.map(r => kolom.map(h => r[h])));
-  const lembar = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>' +
-    kolom.map((_, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (lebar[i] || 16) + '" customWidth="1"/>').join('') +
-    '</cols><sheetData>' + semua.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => sel(kolomHuruf(ci) + (ri + 1), ri === 0 ? String(v) : v)).join('') + '</row>').join('') + '</sheetData></worksheet>';
-  const kepala = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  return zipStore([
-    { nama: '[Content_Types].xml', data: kepala + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
-    { nama: '_rels/.rels', data: kepala + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-    { nama: 'xl/workbook.xml', data: kepala + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + escXml(namaLembar) + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
-    { nama: 'xl/_rels/workbook.xml.rels', data: kepala + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
-    { nama: 'xl/worksheets/sheet1.xml', data: lembar }
-  ]);
+// Nama lembar Excel: maksimum 31 karakter, tanpa karakter terlarang, dan tidak sama dengan lembar lain di berkas itu.
+function namaLembarAman(nama, terpakai) {
+  const dipakai = x => terpakai.some(t => t.toLowerCase() === x.toLowerCase());
+  let n = String(nama || '').replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Lembar';
+  if (dipakai(n)) {
+    let i = 2;
+    while (dipakai(n.slice(0, 28) + ' (' + i + ')')) i++;
+    n = n.slice(0, 28) + ' (' + i + ')';
+  }
+  terpakai.push(n);
+  return n;
 }
-const barisEkspor = t => ({ id: t.id, jenis: t.jenis, tanggal: t.tanggal, kategori: t.kategori, jumlah: t.jumlah, catatan: t.catatan, sumber: t.sumber, createdAt: t.createdAt, updatedAt: t.updatedAt });
-const LEBAR = [38, 9, 12, 24, 14, 48, 10, 16, 16];
+// Berkas Excel dengan beberapa lembar; setiap lembar = { nama, kolom, lebar, baris }.
+function buatXlsxBanyak(lembar) {
+  const kepala = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const terpakai = [];
+  const isi = lembar.map(l => {
+    const sel = (ref, v) => (typeof v === 'number' && isFinite(v)) ? '<c r="' + ref + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escXml(v) + '</t></is></c>';
+    const semua = [l.kolom].concat(l.baris.map(r => l.kolom.map(h => r[h])));
+    const xml = kepala + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>' +
+      l.kolom.map((_, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (l.lebar[i] || 16) + '" customWidth="1"/>').join('') +
+      '</cols><sheetData>' + semua.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => sel(kolomHuruf(ci) + (ri + 1), ri === 0 ? String(v) : v)).join('') + '</row>').join('') + '</sheetData></worksheet>';
+    return { nama: namaLembarAman(l.nama, terpakai), xml };
+  });
+  const PKG = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  return zipStore([
+    { nama: '[Content_Types].xml', data: kepala + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      isi.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' },
+    { nama: '_rels/.rels', data: kepala + '<Relationships xmlns="' + PKG + '"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { nama: 'xl/workbook.xml', data: kepala + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      isi.map((l, i) => '<sheet name="' + escXml(l.nama) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>' },
+    { nama: 'xl/_rels/workbook.xml.rels', data: kepala + '<Relationships xmlns="' + PKG + '">' +
+      isi.map((_, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '</Relationships>' }
+  ].concat(isi.map((l, i) => ({ nama: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: l.xml }))));
+}
+function buatXlsx(baris, kolom, lebar, namaLembar) { return buatXlsxBanyak([{ nama: namaLembar, kolom, lebar, baris }]); }
+const barisEkspor = t => Object.fromEntries(HEADERS.map(h => [h, t[h]]));
+const LEBAR = [38, 9, 12, 24, 14, 48, 10, 16, 16, 20, 16];
+// Daftar dari Pengaturan yang ikut di dalam cadangan JSON dan dipulihkan kembali ketika cadangan itu diimpor.
+const pengaturanCadangan = () => ({ theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom, rekening: rekeningSetelan(), sumberUang: daftarSumberSetelan() });
+function terapkanPengaturanCadangan(p) {
+  if (!p || typeof p !== 'object') return;
+  if (p.theme) S.theme = p.theme;
+  if (p.kategoriCustom) S.kategoriCustom = p.kategoriCustom;
+  // Daftar rekening dan sumber uang hanya dipulihkan bila isinya sah dan tidak kosong, agar berkas cadangan lama tidak menghapus daftar di perangkat ini.
+  const r = p.rekening;
+  if (r && typeof r === 'object' && (bersihDaftar(r.tunai).length || bersihDaftar(r.nontunai).length)) S.rekening = { tunai: bersihDaftar(r.tunai), nontunai: bersihDaftar(r.nontunai) };
+  const sumber = bersihDaftar(p.sumberUang);
+  if (sumber.length) S.sumberUang = sumber;
+}
 function eksporSemua(format) {
   if (!state.tx.length) return toast('Belum ada transaksi untuk diekspor.');
   const data = urutkanTransaksi(state.tx).map(barisEkspor);
   if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), 'RanelFinance-transaksi.xlsx');
   else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), 'RanelFinance-transaksi.csv');
-  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'RanelFinance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: { theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom } }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
+  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'RanelFinance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: pengaturanCadangan() }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
   toast('Berkas ' + format.toUpperCase() + ' berhasil diunduh');
+}
+// Lembar Excel "Per Sumber Uang" / "Per Rekening": satu baris per nama dengan semua angka yang ditampilkan di laporan.
+// "tambahan" menambah kolom di depan untuk setiap baris (misalnya kelompok tunai/non-tunai).
+function barisExcelBagi(key, ambil, urutan, tambahan) {
+  const ctx = konteksBagi(key, ambil, urutan);
+  return ringkasPerNama(ctx.r.tx, ambil, urutan).map(o => {
+    const sebelumnya = ctx.lalu.find(x => x.nama === o.nama);
+    const s = ctx.saldo.find(x => x.nama === o.nama);
+    return Object.assign(tambahan ? tambahan(o) : {}, {
+      nama: o.nama, pemasukan: o.masuk, pengeluaran: o.keluar, selisih: o.selisih, jumlahTransaksi: o.jumlah,
+      porsiPengeluaran: ctx.r.keluar ? +(o.keluar / ctx.r.keluar * 100).toFixed(1) : 0,
+      // Perubahan pengeluaran dibanding bulan lalu; kosong bila bulan lalu belum ada pengeluaran untuk nama itu.
+      perubahanPengeluaran: sebelumnya && sebelumnya.keluar ? +((o.keluar - sebelumnya.keluar) / sebelumnya.keluar * 100).toFixed(1) : '',
+      saldoSdBulanIni: s ? s.selisih : 0
+    });
+  });
 }
 function eksporLaporan(format) {
   const key = state.reportMonth;
   const r = ringkasanBulan(key);
   if (!r.tx.length) return toast('Tidak ada transaksi pada ' + fmtBulanPanjang(key) + '.');
-  const kolom = ['tanggal', 'jenis', 'kategori', 'catatan', 'jumlah'];
-  const data = urutkanTransaksi(r.tx).map(t => ({ tanggal: t.tanggal, jenis: TEKS[t.jenis], kategori: t.kategori, catatan: t.catatan, jumlah: t.jenis === 'masuk' ? t.jumlah : -t.jumlah }));
+  const kolom = ['tanggal', 'jenis', 'kategori', 'catatan', 'rekening', 'sumberUang', 'jumlah'];
+  const data = urutkanTransaksi(r.tx).map(t => ({ tanggal: t.tanggal, jenis: TEKS[t.jenis], kategori: t.kategori, catatan: t.catatan, rekening: t.rekening, sumberUang: namaSumber(t), jumlah: t.jenis === 'masuk' ? t.jumlah : -t.jumlah }));
   const nama = 'laporan-keuangan-' + key + '.' + format;
-  if (format === 'xlsx') unduhBlob(buatXlsx(data, kolom, [12, 14, 24, 48, 14], 'Laporan ' + fmtBulan(key)), nama);
+  if (format === 'xlsx') {
+    const kolomBagi = ['nama', 'pemasukan', 'pengeluaran', 'selisih', 'jumlahTransaksi', 'porsiPengeluaran', 'perubahanPengeluaran', 'saldoSdBulanIni'];
+    const lebarBagi = [24, 14, 14, 14, 12, 14, 16, 18];
+    const kategori = ['keluar', 'masuk'].reduce((a, jenis) => a.concat(perKategori(r.tx.filter(t => t.jenis === jenis)).map(k => ({
+      jenis: TEKS[jenis], kategori: k.nama, jumlah: k.jumlah, porsi: jumlahkan(r.tx, jenis) ? +(k.jumlah / jumlahkan(r.tx, jenis) * 100).toFixed(1) : 0
+    }))), []);
+    unduhBlob(buatXlsxBanyak([
+      { nama: 'Rincian', kolom, lebar: [12, 14, 24, 48, 20, 16, 14], baris: data },
+      { nama: 'Per Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
+      { nama: 'Per Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] })) },
+      { nama: 'Per Kategori', kolom: ['jenis', 'kategori', 'jumlah', 'porsi'], lebar: [14, 24, 14, 10], baris: kategori }
+    ]), nama);
+  }
   else unduhBlob(new Blob([keCSV(data, kolom)], { type: 'text/csv;charset=utf-8' }), nama);
   toast('Laporan ' + fmtBulan(key) + ' berhasil diunduh');
 }
@@ -1876,7 +2514,7 @@ function parseCSV(teks) {
   if (isi || kolom.length) { kolom.push(isi); baris.push(kolom); }
   return baris.filter(b => b.some(v => String(v).trim() !== ''));
 }
-const ALIAS_KOLOM = { id: ['id'], jenis: ['jenis', 'tipe', 'type', 'status'], tanggal: ['tanggal', 'date', 'tgl'], kategori: ['kategori', 'category'], jumlah: ['jumlah', 'amount', 'nominal', 'total'], catatan: ['catatan', 'keterangan', 'note', 'notes', 'deskripsi', 'keterangan'], sumber: ['sumber', 'source'], createdAt: ['createdat'], updatedAt: ['updatedat'] };
+const ALIAS_KOLOM = { id: ['id'], jenis: ['jenis', 'tipe', 'type', 'status'], tanggal: ['tanggal', 'date', 'tgl'], kategori: ['kategori', 'category'], jumlah: ['jumlah', 'amount', 'nominal', 'total'], catatan: ['catatan', 'keterangan', 'note', 'notes', 'deskripsi', 'keterangan'], sumber: ['sumber', 'source'], createdAt: ['createdat'], updatedAt: ['updatedat'], rekening: ['rekening', 'akun', 'account'], sumberUang: ['sumberuang', 'sumber uang', 'asal uang', 'asal', 'pemilik'] };
 function imporCSV(teks) {
   const baris = parseCSV(teks.replace(/^\ufeff/, ''));
   if (baris.length < 2) throw new Error('berkas CSV tidak memiliki baris data.');
@@ -1923,10 +2561,7 @@ function imporBerkas(file) {
       const obj = JSON.parse(teks);
       const daftar = Array.isArray(obj) ? obj : obj.transaksi || obj.data || [];
       if (!Array.isArray(daftar)) throw new Error('format cadangan JSON tidak dikenali.');
-      if (!Array.isArray(obj) && obj.pengaturan) {
-        S.theme = obj.pengaturan.theme || S.theme;
-        S.kategoriCustom = obj.pengaturan.kategoriCustom || S.kategoriCustom;
-      }
+      if (!Array.isArray(obj) && obj.pengaturan) terapkanPengaturanCadangan(obj.pengaturan);
       hasil = gabungImpor(daftar, true);
     } else hasil = imporCSV(teks);
     simpanDanSegarkan();
@@ -1943,12 +2578,119 @@ function terapkanTema() {
   $$('#theme-seg button').forEach(b => b.classList.toggle('active', b.dataset.theme === (S.theme || 'system')));
 }
 
+// ---------- Pengaturan ----------
+// Satu baris pada daftar Rekening atau Sumber Uang. Bila baris itu sedang diganti namanya (state.editDaftar), yang ditampilkan
+// adalah kotak untuk mengetik nama baru. "data" berisi nama lama dan, untuk rekening, kelompoknya (tunai atau nontunai).
+function htmlItemDaftar(jenis, nama, ikon, data) {
+  const atribut = Object.keys(data).map(k => ' data-' + k + '="' + esc(data[k]) + '"').join('');
+  if (state.editDaftar !== jenis + '|' + (data.kelompok || '') + '|' + nama) {
+    return '<div class="kat-item"><span class="kat-nama">' + ikon + ' ' + esc(nama) + '</span><span class="aksi">' +
+      '<button type="button" class="kat-ganti" data-jenis="' + jenis + '"' + atribut + '>Ganti nama</button>' +
+      '<button type="button" class="kat-del" data-jenis="' + jenis + '"' + atribut + '>Hapus</button></span></div>';
+  }
+  return '<div class="kat-item diedit"><form class="ganti-nama" data-jenis="' + jenis + '"' + atribut + '>' +
+    '<input class="input input-sm" value="' + esc(nama) + '" maxlength="30" required aria-label="Nama baru">' +
+    '<button type="submit" class="btn btn-primary btn-sm">Simpan</button>' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-batal>Batal</button></form></div>';
+}
+// Daftar rekening dikelompokkan seperti pada form transaksi: tunai lebih dahulu, lalu non-tunai.
+function htmlDaftarRekening() {
+  const r = rekeningSetelan();
+  return KELOMPOK_REKENING.map(k => r[k].length
+    ? '<h4>' + labelKelompok[k] + '</h4>' + r[k].map(n => htmlItemDaftar('rek', n, ikonKelompok[k], { kelompok: k, nama: n })).join('')
+    : '').join('');
+}
+// Sumber uang memakai titik warna yang sama dengan warna pada grafik, supaya mudah dihubungkan.
+function htmlDaftarSumber() {
+  return daftarSumberSetelan().map(n => htmlItemDaftar('sumber', n, '<span class="dot" style="background:' + warnaSumber(n) + '"></span>', { nama: n })).join('');
+}
+// Kotak pada kartu Sumber Uang untuk memberi sumber uang kepada transaksi yang belum memilikinya. Kotak ini hanya tampil
+// bila masih ada transaksi tanpa sumber uang, termasuk seluruh transaksi yang tercatat sebelum fitur ini ada.
+function isiKotakSumberLama() {
+  const kotak = $('#bulk-sumber');
+  const belum = state.tx.filter(t => !t.sumberUang).length;
+  kotak.classList.toggle('hidden', !belum);
+  if (!belum) return;
+  $('#bulk-jumlah').textContent = belum;
+  const opsiSumber = [{ nilai: '', label: 'Sumber uang: pilih' }].concat(daftarSumberSetelan().map(n => ({ nilai: n, label: 'Sumber uang: ' + n })));
+  const opsiRek = [{ nilai: '', label: 'Rekening: biarkan' }].concat(semuaRekening().map(n => ({ nilai: n, label: 'Rekening: ' + n })));
+  state.bulkSumber = isiPilihan($('#bulk-sumber-pilih'), opsiSumber, state.bulkSumber, JSON.stringify(opsiSumber));
+  state.bulkRekening = isiPilihan($('#bulk-rekening-pilih'), opsiRek, state.bulkRekening, JSON.stringify(opsiRek));
+}
+// Menghapus sebuah rekening atau sumber uang dari daftar Pengaturan. Transaksi yang sudah tercatat tidak berubah: nama yang
+// masih dipakai transaksi tetap tampil pada form, filter, grafik, dan laporan. Satu nama harus tetap tersisa pada tiap daftar.
+function hapusDariDaftar(jenis, data) {
+  const nama = data.nama;
+  if (jenis === 'rek') {
+    if (semuaRekeningSetelan().length <= 1) return toast('Minimal satu rekening harus tersisa di daftar.', true);
+    const r = rekeningSetelan();
+    S.rekening = {
+      tunai: r.tunai.filter(n => !(data.kelompok === 'tunai' && n === nama)),
+      nontunai: r.nontunai.filter(n => !(data.kelompok === 'nontunai' && n === nama))
+    };
+    if (S.rekeningTerakhir === nama) S.rekeningTerakhir = '';
+  } else {
+    if (daftarSumberSetelan().length <= 1) return toast('Minimal satu sumber uang harus tersisa di daftar.', true);
+    S.sumberUang = daftarSumberSetelan().filter(n => n !== nama);
+    if (S.sumberUangTerakhir === nama) S.sumberUangTerakhir = '';
+  }
+  const dipakai = state.tx.filter(t => jenis === 'rek' ? t.rekening === nama : t.sumberUang === nama).length;
+  state.editDaftar = null;
+  saveSettings(); renderSemua();
+  toast('"' + nama + '" dihapus dari daftar' + (dipakai ? '. ' + dipakai + ' transaksi yang memakainya tidak berubah' : ''));
+}
+// Menyimpan nama baru dari daftar Pengaturan. Nama itu diterapkan ke seluruh transaksi yang memakai nama lama, sehingga
+// grafik dan laporan tidak terpecah menjadi dua nama. Nama yang sudah dipakai nama lain tidak boleh dipakai lagi.
+function gantiNamaDaftar(jenis, data, baru) {
+  const lama = data.nama;
+  if (!baru || baru === lama) { state.editDaftar = null; renderPengaturan(); return; }
+  const sama = x => x.toLowerCase() === baru.toLowerCase();
+  let berubah;
+  if (jenis === 'rek') {
+    if (semuaRekeningSetelan().some(x => x !== lama && sama(x))) return toast('Nama "' + baru + '" sudah dipakai rekening lain.', true);
+    const r = rekeningSetelan(), ganti = daftar => daftar.map(x => x === lama ? baru : x);
+    S.rekening = { tunai: ganti(r.tunai), nontunai: ganti(r.nontunai) };
+    if (S.rekeningTerakhir === lama) S.rekeningTerakhir = baru;
+    berubah = gantiNamaTx(ambilRekening, x => ({ rekening: x }), lama, baru);
+    if (state.filterRekening === 'a:' + lama) state.filterRekening = 'a:' + baru;
+  } else {
+    if (sama(SUMBER_BELUM)) return toast('Nama "' + baru + '" tidak boleh dipakai karena menandakan transaksi tanpa sumber uang.', true);
+    if (daftarSumberSetelan().some(x => x !== lama && sama(x))) return toast('Sumber uang "' + baru + '" sudah ada.', true);
+    S.sumberUang = daftarSumberSetelan().map(x => x === lama ? baru : x);
+    if (S.sumberUangTerakhir === lama) S.sumberUangTerakhir = baru;
+    berubah = gantiNamaTx(t => t.sumberUang, x => ({ sumberUang: x }), lama, baru);
+    if (state.filterSumber === lama) state.filterSumber = baru;
+  }
+  state.editDaftar = null;
+  saveSettings(); renderSemua();
+  toast('Nama diubah menjadi "' + baru + '"' + (berubah ? ' pada ' + berubah + ' transaksi' : ''));
+}
+// Aksi pada daftar Rekening dan Sumber Uang: mulai atau batalkan ganti nama, simpan nama baru, atau hapus dari daftar.
+function pasangDaftarPengaturan(idWadah) {
+  const wadah = $('#' + idWadah);
+  wadah.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-batal')) { state.editDaftar = null; renderPengaturan(); return; }
+    if (b.classList.contains('kat-ganti')) {
+      state.editDaftar = b.dataset.jenis + '|' + (b.dataset.kelompok || '') + '|' + b.dataset.nama;
+      renderPengaturan();
+      const kotak = wadah.querySelector('.ganti-nama input');
+      if (kotak) { kotak.focus(); kotak.select(); }
+    } else if (b.classList.contains('kat-del')) hapusDariDaftar(b.dataset.jenis, b.dataset);
+  });
+  wadah.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    gantiNamaDaftar(f.dataset.jenis, f.dataset, f.querySelector('input').value.trim());
+  });
+}
+
 function renderPengaturan() {
   $('#sheet-url').value = S.sheetUrl || '';
   $('#btn-sheet-disconnect').classList.toggle('hidden', !S.sheetUrl);
   $('#btn-sync').disabled = !S.sheetUrl;
   const status = $('#sync-status');
-  if (!S.sheetUrl) setStatusBarisSinkron('', 'Belum terhubung ke Google Sheets');
+  if (!S.sheetUrl) setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets');
   else if (S.lastSync && !status.classList.contains('err') && !status.classList.contains('busy')) {
     setStatusBarisSinkron('ok', 'Terhubung · terakhir sinkron ' + new Date(S.lastSync).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
   }
@@ -1962,6 +2704,10 @@ function renderPengaturan() {
     }).join('');
   };
   $('#kat-list').innerHTML = '<h4>Pengeluaran</h4>' + pakai('keluar') + '<h4>Pemasukan</h4>' + pakai('masuk');
+  $('#rek-list').innerHTML = htmlDaftarRekening();
+  $('#sumber-list').innerHTML = htmlDaftarSumber();
+  isiKotakSumberLama();
+  $('#app-version').textContent = APP_VERSION;
   $$('#theme-seg button').forEach(b => b.classList.toggle('active', b.dataset.theme === (S.theme || 'system')));
   tampilkanPeringatanSkrip();
 }
@@ -1978,17 +2724,21 @@ function tampilView(nama) {
 
 function muatDataContoh() {
   const acak = (a, b) => Math.round((a + Math.random() * (b - a)) / 500) * 500;
+  // Tiap pola membawa rekening (tempat uang disimpan) dan sumber uang (asal uang), sehingga grafik dan laporan per sumber uang
+  // serta per rekening langsung terisi. Baris tanpa sumber uang sengaja disisakan satu pola untuk mencoba kotak "transaksi belum
+  // memiliki sumber uang" di Pengaturan.
   const pola = [
-    { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan' },
-    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', opsional: true },
-    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet' },
-    { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket' },
-    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll' },
-    { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim' },
-    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', opsional: true },
-    { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga' },
-    { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', opsional: true },
-    { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan' }
+    { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
+    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
+    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BCA', sumberUang: 'Suami', opsional: true },
+    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BCA', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
+    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'GoPay', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
+    { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', rekening: 'Tunai', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
@@ -1998,7 +2748,7 @@ function muatDataContoh() {
       const jumlah = p.jumlah || acak(p.min, p.max);
       const tgl = new Date(awalBulan.getFullYear(), awalBulan.getMonth(), Math.min(p.hari, 28), 9, 0, 0);
       const ts = tgl.getTime();
-      hasil.push(normalizeTx({ id: uid(), jenis: p.jenis, tanggal: toISODate(tgl), kategori: p.kategori, jumlah, catatan: p.catatan, sumber: 'manual', createdAt: ts, updatedAt: ts }));
+      hasil.push(normalizeTx({ id: uid(), jenis: p.jenis, tanggal: toISODate(tgl), kategori: p.kategori, jumlah, catatan: p.catatan, sumber: 'manual', createdAt: ts, updatedAt: ts, rekening: p.rekening, sumberUang: p.sumberUang }));
     });
   }
   state.tx = state.tx.concat(hasil.filter(Boolean));
@@ -2021,6 +2771,16 @@ function pasangPWA() {
   window.addEventListener('appinstalled', () => { state.deferredPrompt = null; $('#btn-install').classList.add('hidden'); toast('Ranel Finance berhasil dipasang'); });
 }
 
+// Sakelar segmen (sekelompok tombol dengan satu tombol aktif): tombol yang diklik menjadi aktif, lalu isi atribut data- nya
+// diserahkan kepada "saatKlik".
+function pasangSeg(id, saatKlik) {
+  $('#' + id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#' + id + ' button').forEach(x => x.classList.toggle('active', x === b));
+    saatKlik(b.dataset);
+  });
+}
+
 function pasangEvent() {
   // Navigasi
   $$('.bottomnav button').forEach(b => b.addEventListener('click', () => tampilView(b.dataset.view)));
@@ -2028,6 +2788,10 @@ function pasangEvent() {
   $('#home-month').addEventListener('change', e => { state.month = e.target.value || monthKey(new Date()); renderBeranda(); renderDonat(); });
   $('#home-search').addEventListener('input', debounce(e => { state.cari = e.target.value.trim(); renderBeranda(); }, 200));
   $('#filter-chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; state.filter = c.dataset.filter; renderBeranda(); });
+  // Filter rekening dan sumber uang hanya menyaring daftar transaksi; ringkasan bulanan di atasnya tetap untuk seluruh transaksi.
+  $('#filter-rekening').addEventListener('change', e => { state.filterRekening = e.target.value; renderBeranda(); });
+  $('#filter-sumber').addEventListener('change', e => { state.filterSumber = e.target.value; renderBeranda(); });
+  $('#filter-reset').addEventListener('click', () => { state.filterRekening = ''; state.filterSumber = ''; renderBeranda(); });
   $('#tx-list').addEventListener('click', e => { const item = e.target.closest('.tx-item'); if (item) bukaFormTx(item.dataset.id); });
 
   // Form transaksi
@@ -2050,7 +2814,13 @@ function pasangEvent() {
   $('#donut-type').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.chartType = b.dataset.type; $$('#donut-type button').forEach(x => x.classList.toggle('active', x === b)); renderDonat(); });
   $('#donut-month').addEventListener('change', e => { state.month = e.target.value || monthKey(new Date()); renderDonat(); });
   pasangTooltip('#chart-bar', i => { const d = ringkasanBulan(daftarBulanTerakhir(state.chartMonths)[i].key); return fmtBulan(daftarBulanTerakhir(state.chartMonths)[i].key) + ' · Masuk ' + fmtUang(d.masuk) + ' · Keluar ' + fmtUang(d.keluar); });
-  pasangTooltip('#chart-donut', i => { const k = perKategori(state.tx.filter(t => diBulan(t, state.month) && t.jenis === state.chartType))[i]; return k ? k.nama + ': ' + fmtUang(k.jumlah) : ''; });
+  pasangTooltip('#chart-donut', i => { const k = deretDonat()[i]; return k ? k.nama + ': ' + fmtUang(k.jumlah) : ''; });
+  pasangTooltipTren();
+  // Dimensi donat (kategori, sumber uang, rekening) dan pengaturan grafik tren.
+  pasangSeg('donut-dim', d => { state.donutDim = d.dim; renderDonat(); });
+  pasangSeg('tren-dim', d => { state.trenDim = d.dim; renderTren(); });
+  pasangSeg('tren-type', d => { state.trenType = d.type; renderTren(); });
+  pasangSeg('tren-range', d => { state.trenMonths = +d.n; renderTren(); });
 
   // Laporan
   $('#report-month').addEventListener('change', e => { state.reportMonth = e.target.value || monthKey(new Date()); renderLaporan(); });
@@ -2086,6 +2856,40 @@ function pasangEvent() {
     S.kategoriCustom[b.dataset.jenis] = S.kategoriCustom[b.dataset.jenis].filter(k => k.nama !== b.dataset.nama);
     saveSettings(); renderPengaturan(); toast('Kategori dihapus');
   });
+  // Daftar rekening dan sumber uang
+  pasangDaftarPengaturan('rek-list');
+  pasangDaftarPengaturan('sumber-list');
+  $('#form-rekening').addEventListener('submit', e => {
+    e.preventDefault();
+    const kelompok = $('#rek-kelompok').value, nama = $('#rek-nama').value.trim();
+    if (!nama) return;
+    if (semuaRekeningSetelan().some(n => n.toLowerCase() === nama.toLowerCase())) return toast('Rekening "' + nama + '" sudah ada.', true);
+    const r = rekeningSetelan();
+    S.rekening = { tunai: r.tunai.slice(), nontunai: r.nontunai.slice() };
+    S.rekening[kelompok].push(nama);
+    saveSettings(); $('#rek-nama').value = '';
+    renderSemua(); toast('Rekening "' + nama + '" ditambahkan ke grup ' + labelKelompok[kelompok]);
+  });
+  $('#form-sumber').addEventListener('submit', e => {
+    e.preventDefault();
+    const nama = $('#sumber-nama').value.trim();
+    if (!nama) return;
+    if (nama.toLowerCase() === SUMBER_BELUM.toLowerCase()) return toast('Nama "' + SUMBER_BELUM + '" menandakan transaksi tanpa sumber uang. Pilih nama lain.', true);
+    if (daftarSumberSetelan().some(n => n.toLowerCase() === nama.toLowerCase())) return toast('Sumber uang "' + nama + '" sudah ada.', true);
+    S.sumberUang = daftarSumberSetelan().concat(nama);
+    saveSettings(); $('#sumber-nama').value = '';
+    renderSemua(); toast('Sumber uang "' + nama + '" ditambahkan');
+  });
+  $('#bulk-sumber-pilih').addEventListener('change', e => { state.bulkSumber = e.target.value; });
+  $('#bulk-rekening-pilih').addEventListener('change', e => { state.bulkRekening = e.target.value; });
+  $('#btn-bulk-terapkan').addEventListener('click', () => {
+    const sumber = $('#bulk-sumber-pilih').value, rekening = $('#bulk-rekening-pilih').value;
+    if (!sumber) return toast('Pilih sumber uangnya lebih dahulu.', true);
+    const belum = state.tx.filter(t => !t.sumberUang).length;
+    konfirmasi('Beri sumber uang kepada ' + belum + ' transaksi?',
+      'Transaksi yang belum memiliki sumber uang dicatat sebagai uang ' + sumber + (rekening ? ' pada rekening ' + rekening : '') + '. Transaksi yang sudah memiliki sumber uang tidak diubah, dan perubahan ini tidak dapat dibatalkan sekaligus.',
+      () => { const n = tetapkanSumberLama(sumber, rekening); toast(n + ' transaksi diberi sumber uang ' + sumber); }, 'Terapkan');
+  });
   $('#theme-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.theme = b.dataset.theme; saveSettings(); terapkanTema(); });
   $('#btn-install').addEventListener('click', async () => {
     if (!state.deferredPrompt) return;
@@ -2098,7 +2902,7 @@ function pasangEvent() {
     if (!state.tx.length) return muatDataContoh();
     konfirmasi('Tambah data contoh?', 'Transaksi contoh untuk 6 bulan akan ditambahkan ke data yang sudah ada.', muatDataContoh, 'Tambah');
   });
-  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi di perangkat ini akan dihapus. Spreadsheet Google Sheets tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan akan disinkronkan.', () => {
+  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi di perangkat ini akan dihapus. Spreadsheet tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan akan disinkronkan.', () => {
     const masihTerhubung = !!S.sheetUrl;
     if (masihTerhubung) state.tx.forEach(t => { S.tombstones[t.id] = now(); });
     state.tx = [];
@@ -2136,6 +2940,7 @@ function init() {
   buatPemilihBulan('donut-month');
   buatPemilihBulan('report-month');
   $('#apps-script-view').textContent = $('#apps-script-src').textContent.trim();
+  $('#app-version').textContent = APP_VERSION;
   terapkanTema();
   renderSemua();
   pasangEvent();
