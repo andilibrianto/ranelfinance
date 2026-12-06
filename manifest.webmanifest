@@ -1,0 +1,18 @@
+{
+  "name": "CatatUang – Pencatat Keuangan",
+  "short_name": "CatatUang",
+  "description": "Catat pemasukan dan pengeluaran, lihat grafik bulanan, buat laporan bulanan, pindai struk dengan OCR, dan simpan data ke Google Sheets.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
