@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="CatatUang: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, OCR struk, dan database Google Sheets.">
+<meta name="description" content="RanelFinance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, OCR struk, dan database Google Sheets.">
 <meta name="theme-color" id="meta-theme" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="RANEL FINANCE">
+<meta name="apple-mobile-web-app-title" content="Ranel Finance">
 <title>Ranel Finance</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -310,6 +310,7 @@ td.wrap { white-space: normal; min-width: 160px; }
 .sync-status.err { background: var(--expense-soft); color: var(--expense); }
 .sync-status.err::before { background: var(--expense); }
 .sync-status.busy::before { background: var(--warn); animation: pulse 1s infinite; }
+.script-warning { margin: -4px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: .88rem; overflow-wrap: anywhere; }
 @keyframes pulse { 50% { opacity: .3; } }
 details.help { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
 details.help summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
@@ -475,8 +476,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di Google Sheets lewat Google Apps Script (gratis, tanpa server). Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan.</p>
+      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di Google Sheets lewat Google Apps Script (gratis, tanpa server). Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke Google Sheets</div>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar transaksi yang ditambahkan langsung di spreadsheet ikut muncul di aplikasi: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -492,6 +494,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         </ol>
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
+        <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
       </details>
@@ -536,7 +539,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button class="btn btn-danger-text" id="btn-reset">Hapus Semua Data</button>
       </div>
       <p class="muted small" id="install-hint" style="margin-top:12px">Untuk memasang: di Chrome/Edge buka menu browser → <b>Instal aplikasi</b> atau <b>Tambahkan ke Layar Utama</b>; di Safari iPhone: <b>Bagikan → Ke Layar Utama</b>.</p>
-      <p class="muted small">RANEL FINANCE versi 1.0 Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
+      <p class="muted small">Ranel Finance versi 1.0.0. Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
     </div>
   </section>
 </main>
@@ -637,10 +640,15 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database Google Sheets
-// 1) Spreadsheet baru > Ekstensi > Apps Script, tempel kode ini, lalu simpan.
+// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 2)
+// Pemasangan baru:
+// 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
 // 3) Salin URL berakhiran /exec ke aplikasi Ranel Finance (menu Pengaturan).
+// Memperbarui dari versi lama:
+// Ganti seluruh kode lama dengan kode ini, simpan, lalu Deploy > Kelola deployment > Edit (pensil) >
+// Versi: "Versi baru" > Deploy. URL aplikasi web tidak berubah.
+var SCRIPT_VERSION = 2;
 var SHEET_NAME = 'Transaksi';
 var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt'];
 
@@ -652,12 +660,57 @@ function getSheet_() {
   return sh;
 }
 
+// Tanggal ditulis menurut zona waktu spreadsheet agar hari yang terbaca sama dengan yang terlihat di lembar.
 function asText_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd HH:mm:ss');
   return v === null || v === undefined ? '' : String(v);
 }
 
+// Judul kolom harus tetap seperti semula; jika bergeser (misalnya ada kolom yang disisipkan), data akan terbaca ke kolom yang salah.
+function cekKepala_(sh) {
+  var kepala;
+  try {
+    kepala = sh.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+  } catch (err) {
+    throw new Error('Lembar "' + SHEET_NAME + '" tidak lagi memiliki ' + HEADERS.length + ' kolom. Kembalikan susunan kolom seperti semula: ' + HEADERS.join(', ') + '.');
+  }
+  for (var i = 0; i < HEADERS.length; i++) {
+    if (asText_(kepala[i]).trim().toLowerCase() !== HEADERS[i].toLowerCase()) {
+      throw new Error('Judul kolom ke-' + (i + 1) + ' pada lembar "' + SHEET_NAME + '" seharusnya "' + HEADERS[i] + '", bukan "' + asText_(kepala[i]) + '". Kembalikan judul kolom seperti semula.');
+    }
+  }
+}
+
+// Baris baru yang diketik langsung di spreadsheet belum memiliki id dan nilai bawaan.
+function lengkapiBaris_(r, ts) {
+  r[0] = Utilities.getUuid();
+  if (asText_(r[1]).trim() === '') r[1] = 'keluar';
+  if (asText_(r[6]).trim() === '') r[6] = 'manual';
+  if (!Number(r[7])) r[7] = String(ts);
+  if (!Number(r[8])) r[8] = String(ts);
+}
+
+// Ada isinya di kolom jenis sampai catatan (dengan kata lain: bukan baris kosong).
+function adaIsi_(r) {
+  for (var c = 1; c <= 5; c++) if (asText_(r[c]).trim() !== '') return true;
+  return false;
+}
+
+// Menulis kembali baris-baris yang berubah (indeks = posisi di dalam "data", baris lembar = awal + indeks).
+// Baris yang berurutan ditulis sekali; baris lain ditulis satu per satu agar sel yang sedang diketik tidak ikut tertimpa.
+function tulisBaris_(sh, awal, data, indeks) {
+  var i = 0;
+  while (i < indeks.length) {
+    var j = i;
+    while (j + 1 < indeks.length && indeks[j + 1] === indeks[j] + 1) j++;
+    var dari = indeks[i], sampai = indeks[j];
+    sh.getRange(awal + dari, 1, sampai - dari + 1, HEADERS.length).setValues(data.slice(dari, sampai + 1));
+    i = j + 1;
+  }
+}
+
 function readRows_(sh) {
+  cekKepala_(sh);
   var last = sh.getLastRow();
   if (last < 2) return [];
   return sh.getRange(2, 1, last - 1, HEADERS.length).getValues()
@@ -669,8 +722,36 @@ function readRows_(sh) {
     });
 }
 
+// Memberi id kepada baris yang ditambahkan langsung di spreadsheet (diketik manual, ditempel, atau dari program lain),
+// sehingga baris itu dikenali aplikasi. Selalu dipanggil di dalam kunci skrip agar dua perangkat yang membaca
+// bersamaan tidak memberikan id berbeda untuk baris yang sama.
+function lengkapiId_(sh) {
+  var last = sh.getLastRow();
+  if (last < 2) return;
+  var data = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  var ts = Date.now();
+  var berubah = [];
+  for (var i = 0; i < data.length; i++) {
+    if (String(data[i][0]).trim() !== '' || !adaIsi_(data[i])) continue;
+    lengkapiBaris_(data[i], ts);
+    berubah.push(i);
+  }
+  if (berubah.length) tulisBaris_(sh, 2, data, berubah);
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Menjalankan fn sambil memegang kunci skrip: permintaan dari beberapa perangkat tidak saling menggeser baris.
+function denganKunci_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function upsert_(sh, rows) {
@@ -695,12 +776,64 @@ function remove_(sh, ids) {
   }
 }
 
+// Pemicu sederhana: berjalan ketika sel diubah langsung di spreadsheet (perubahan oleh skrip ini tidak memicunya).
+// Baris yang diubah manual diberi waktu "updatedAt" terbaru supaya aplikasi mengetahuinya, dan baris baru yang diketik
+// manual langsung diberi id. Perubahan yang lolos dari pemicu ini (misalnya baris hasil tempel massal) tetap
+// ditangani: baris tanpa id dilengkapi saat dibaca, dan aplikasi memakai versi spreadsheet untuk baris yang tidak diubahnya.
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    var sh = e.range.getSheet();
+    if (!sh || sh.getName() !== SHEET_NAME) return;
+    var awal = Math.max(e.range.getRow(), 2);
+    var akhir = Math.min(e.range.getLastRow(), sh.getLastRow(), awal + 199);
+    if (awal > akhir) return;
+    var data = sh.getRange(awal, 1, akhir - awal + 1, HEADERS.length).getValues();
+    var last = sh.getLastRow();
+    var idSemua = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues() : [];
+    var ts = Date.now();
+    var jumlahId = null;
+    var berubah = [];
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i];
+      var id = String(r[0]).trim();
+      if (id) {
+        // Baris hasil salin-tempel masih membawa id milik baris lain, jadi diberi id baru.
+        if (!jumlahId) {
+          jumlahId = {};
+          for (var k = 0; k < idSemua.length; k++) {
+            var kunci = String(idSemua[k][0]).trim();
+            if (kunci) jumlahId[kunci] = (jumlahId[kunci] || 0) + 1;
+          }
+        }
+        if (jumlahId[id] > 1) lengkapiBaris_(r, ts);
+        else r[8] = String(ts);
+      } else {
+        if (!adaIsi_(r)) continue;
+        lengkapiBaris_(r, ts);
+      }
+      r[8] = String(ts);
+      berubah.push(i);
+    }
+    if (berubah.length) tulisBaris_(sh, awal, data, berubah);
+  } catch (err) {
+    // Jangan mengganggu pengeditan. Jika pemicu ini gagal, baris tetap dilengkapi saat dibaca aplikasi.
+  }
+}
+
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.action === 'read') {
-      return json_({ status: 'ok', rows: readRows_(getSheet_()) });
+      var hasil = denganKunci_(function () {
+        var sh = getSheet_();
+        lengkapiId_(sh);
+        return { rows: readRows_(sh) };
+      });
+      hasil.status = 'ok';
+      hasil.script = SCRIPT_VERSION;
+      return json_(hasil);
     }
-    return json_({ status: 'ok', message: 'Ranel Finance terhubung ke Google Sheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -709,11 +842,15 @@ function doGet(e) {
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
-    var sh = getSheet_();
-    if (data.action === 'upsert') upsert_(sh, data.rows);
-    else if (data.action === 'delete') remove_(sh, data.ids);
-    else return json_({ status: 'error', message: 'Aksi tidak dikenal: ' + data.action });
-    return json_({ status: 'ok', total: readRows_(sh).length });
+    var total = denganKunci_(function () {
+      var sh = getSheet_();
+      if (data.action === 'upsert') upsert_(sh, data.rows);
+      else if (data.action === 'delete') remove_(sh, data.ids);
+      else return null;
+      return readRows_(sh).length;
+    });
+    if (total === null) return json_({ status: 'error', message: 'Aksi tidak dikenal: ' + data.action });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, total: total });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -726,7 +863,7 @@ function doPost(e) {
 // ===================== BAGIAN 1: STATE, PENYIMPANAN, BERANDA, FORM TRANSAKSI =====================
 const TX_KEY = 'catatuang.tx.v1';
 const SET_KEY = 'catatuang.settings.v1';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -816,6 +953,8 @@ function loadSettings() {
   catch (e) { return setelanAwal(); }
 }
 function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(S)); }
+// "masuk" dikenali dari beberapa sebutan (misalnya "Pemasukan" yang diketik langsung di spreadsheet); selain itu dianggap pengeluaran.
+const jenisDari = v => /^(masuk|pemasukan|income|in)$/i.test(String(v === null || v === undefined ? '' : v).trim()) ? 'masuk' : 'keluar';
 function normalizeTx(t) {
   if (!t || typeof t !== 'object') return null;
   const tanggal = normalisasiTanggal(t.tanggal);
@@ -824,7 +963,7 @@ function normalizeTx(t) {
   const createdAt = Number(t.createdAt) || now();
   return {
     id: String(t.id || uid()),
-    jenis: String(t.jenis || '').toLowerCase() === 'masuk' ? 'masuk' : 'keluar',
+    jenis: jenisDari(t.jenis),
     tanggal,
     kategori: String(t.kategori || 'Lainnya').trim() || 'Lainnya',
     jumlah: Math.round(jumlah * 100) / 100,
@@ -1454,44 +1593,85 @@ async function permintaanSheet(payload) {
 
 const barisKeluar = t => Object.fromEntries(HEADERS.map(h => [h, t[h]]));
 
+// Membandingkan isi dua transaksi tanpa cap waktu: sama bila semua kolom isinya sama.
+const samaIsi = (a, b) => !!a && !!b && a.jenis === b.jenis && a.tanggal === b.tanggal && a.kategori === b.kategori && a.jumlah === b.jumlah && a.catatan === b.catatan && a.sumber === b.sumber;
+const idBaris = r => String((r && r.id) || '').trim();
+// Versi kode Apps Script pertama yang memberi id kepada baris yang ditambahkan langsung di spreadsheet.
+const VERSI_SCRIPT_MIN = 2;
+
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
   if (sedangSinkron) return sedangSinkron;
   setStatusBarisSinkron('busy', 'Menyinkronkan dengan Google Sheets…');
   sedangSinkron = (async () => {
     const sejak = S.lastSync || 0;
-    const pernahTercermin = S.remoteIds || {};
-    // Baris lokal yang belum pernah terkonfirmasi ada di sheet ikut dikirim lagi (pemulihan bila pengiriman sebelumnya gagal).
-    const ubah = state.tx.filter(t => t.updatedAt > sejak || (sejak > 0 && !pernahTercermin[t.id]));
-    const dihapus = Object.keys(S.tombstones || {}).filter(id => S.tombstones[id] > sejak);
-    for (let i = 0; i < dihapus.length; i += 200) await permintaanSheet({ action: 'delete', ids: dihapus.slice(i, i + 200) });
-    for (let i = 0; i < ubah.length; i += 200) await permintaanSheet({ action: 'upsert', rows: ubah.slice(i, i + 200).map(barisKeluar) });
-    const jauh = ((await permintaanSheet(null)).rows || []).map(normalizeTx).filter(Boolean);
+    const tercermin = id => !!(S.remoteIds || {})[id];
+    const dihapusLokal = id => !!(S.tombstones || {})[id];
+    // Spreadsheet dibaca lebih dahulu, sebelum data lokal dikirim, supaya perubahan yang dibuat langsung di spreadsheet ikut dipertimbangkan.
+    const bacaSheet = async () => {
+      const hasil = await permintaanSheet(null);
+      if (hasil.script) S.scriptVersion = hasil.script;
+      return (hasil.rows || []).map(r => ({ id: idBaris(r), tx: normalizeTx(r) }));
+    };
+    const jauh = await bacaSheet();
     const idJauh = new Set(jauh.map(r => r.id));
     const lokalById = new Map(state.tx.map(t => [t.id, t]));
-    const idUbah = new Set(ubah.map(t => t.id));
-    let berubah = false;
     const gabungan = [];
+    const kirim = new Set();
+    let dariSheet = 0;
+    // Baris lokal dianggap belum terkirim bila belum pernah tercatat di spreadsheet atau berubah sejak sinkronisasi terakhir.
+    // Pembandingnya ">=" agar perubahan yang dibuat tepat pada milidetik yang sama dengan sinkronisasi terakhir tidak hilang.
+    const berubahSejakLalu = t => sejak === 0 || !tercermin(t.id) || t.updatedAt >= sejak;
     jauh.forEach(r => {
+      if (dihapusLokal(r.id)) return;
       const lokal = lokalById.get(r.id);
-      const ambilJauh = !lokal || r.updatedAt > lokal.updatedAt;
-      gabungan.push(ambilJauh ? r : lokal);
-      if (ambilJauh) berubah = true;
+      if (!r.tx) {
+        // Baris di spreadsheet belum lengkap (misalnya sedang diketik): versi lokal dipakai dan baris itu tidak ditimpa.
+        if (lokal) gabungan.push(lokal);
+        return;
+      }
+      if (!lokal) { gabungan.push(r.tx); dariSheet++; return; }
+      if (!berubahSejakLalu(lokal)) {
+        // Baris lokal tidak berubah sejak sinkronisasi terakhir: isi spreadsheet yang dipakai.
+        if (samaIsi(lokal, r.tx)) gabungan.push(lokal);
+        else { gabungan.push(r.tx); dariSheet++; }
+      } else if (samaIsi(lokal, r.tx)) {
+        gabungan.push(lokal);
+      } else if (r.tx.updatedAt > lokal.updatedAt) {
+        // Baris yang sama diubah di dua tempat sebelum sinkronisasi: perubahan yang waktunya lebih akhir menang.
+        gabungan.push(r.tx); dariSheet++;
+      } else {
+        gabungan.push(lokal); kirim.add(r.id);
+      }
     });
-    // Baris lokal tanpa pasangan di sheet hanya dianggap dihapus dari perangkat lain
-    // jika id-nya sempat terkonfirmasi ada di sheet; selain itu tetap dipertahankan.
     state.tx.forEach(t => {
-      if (idJauh.has(t.id)) return;
-      if (sejak > 0 && pernahTercermin[t.id] && !idUbah.has(t.id)) berubah = true;
-      else gabungan.push(t);
+      if (idJauh.has(t.id) || dihapusLokal(t.id)) return;
+      if (berubahSejakLalu(t)) { gabungan.push(t); kirim.add(t.id); }
+      else dariSheet++; // pernah ada di sheet dan kini sudah tidak: baris dihapus langsung dari spreadsheet
     });
-    if (berubah || gabungan.length !== state.tx.length) state.tx = gabungan;
-    S.remoteIds = Object.fromEntries(jauh.map(r => [r.id, true]));
+    const berubah = gabungan.length !== state.tx.length || gabungan.some((t, i) => t !== state.tx[i]);
+    const dihapus = Object.keys(S.tombstones || {});
+    const barisKirim = gabungan.filter(t => kirim.has(t.id));
+    // Hasil penggabungan langsung dipakai. Cap waktu sinkronisasi dicatat sekarang, setelah data dibaca dan sebelum pengiriman:
+    // perubahan yang dilakukan pengguna selama pengiriman berlangsung mendapat waktu >= cap ini, sehingga tetap dianggap belum terkirim.
     const ts = now();
-    Object.keys(S.tombstones || {}).forEach(id => { if (S.tombstones[id] <= ts) delete S.tombstones[id]; });
+    if (berubah) { state.tx = gabungan; saveTx(); renderSemua(); }
+    for (let i = 0; i < dihapus.length; i += 200) await permintaanSheet({ action: 'delete', ids: dihapus.slice(i, i + 200) });
+    for (let i = 0; i < barisKirim.length; i += 200) await permintaanSheet({ action: 'upsert', rows: barisKirim.slice(i, i + 200).map(barisKeluar) });
+    let idAkhir = idJauh;
+    if (dihapus.length || barisKirim.length) {
+      // Baca ulang untuk memastikan setiap baris yang dikirim benar-benar sudah ada di sheet; yang belum akan dikirim lagi pada sinkronisasi berikutnya.
+      idAkhir = new Set((await bacaSheet()).map(r => r.id));
+    }
+    S.remoteIds = Object.fromEntries(Array.from(idAkhir).filter(id => !dihapusLokal(id)).map(id => [id, true]));
+    // Hanya tanda hapus yang sudah dikirim dan benar-benar hilang dari sheet yang dibersihkan;
+    // penghapusan yang dilakukan pengguna selama pengiriman berlangsung tetap tersimpan.
+    dihapus.forEach(id => { if (!idAkhir.has(id)) delete S.tombstones[id]; });
     S.lastSync = ts;
-    saveSettings(); saveTx(); renderSemua();
+    saveSettings();
     setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di Google Sheets · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+    tampilkanPeringatanSkrip();
+    if (dariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(dariSheet + ' perubahan dari Google Sheets dimuat ke aplikasi');
     return jauh.length;
   })().catch(err => {
     const pesan = 'Sinkronisasi gagal: ' + err.message;
@@ -1500,6 +1680,26 @@ async function sinkronisasi(diam) {
     return -1;
   }).finally(() => { sedangSinkron = null; });
   return sedangSinkron;
+}
+
+// Kode Apps Script versi lama tidak memberi id kepada baris yang ditambahkan langsung di spreadsheet,
+// sehingga baris itu tidak bisa muncul di aplikasi sebelum kodenya diperbarui.
+function tampilkanPeringatanSkrip() {
+  const el = $('#peringatan-skrip');
+  if (el) el.classList.toggle('hidden', !(S.sheetUrl && S.scriptVersion && S.scriptVersion < VERSI_SCRIPT_MIN));
+}
+
+// Pemeriksaan spreadsheet secara otomatis: saat aplikasi dibuka atau dibuka kembali, dan setiap menit selama aplikasi terbuka.
+// (Setiap lima menit bila datanya sudah ribuan baris, agar kuota internet tidak terpakai banyak.)
+// "jeda" = jarak waktu minimum sejak pemeriksaan otomatis terakhir.
+const JEDA_SINKRON_OTOMATIS = 10000;
+const INTERVAL_SINKRON_BERKALA = 60000;
+const intervalSinkronOtomatis = () => state.tx.length > 2000 ? 300000 : INTERVAL_SINKRON_BERKALA;
+function sinkronOtomatis(jeda) {
+  if (!S.sheetUrl || document.visibilityState === 'hidden' || navigator.onLine === false) return;
+  if (now() - (state.sinkronOtomatisTerakhir || 0) < (jeda || JEDA_SINKRON_OTOMATIS)) return;
+  state.sinkronOtomatisTerakhir = now();
+  sinkronisasi(true);
 }
 function jadwalkanSinkron() {
   if (!S.sheetUrl) return;
@@ -1567,6 +1767,7 @@ async function simpanUrlSheet() {
   setStatusBarisSinkron('busy', 'Menguji koneksi…');
   try {
     const hasil = await permintaanSheet(null);
+    S.scriptVersion = hasil.script || 1;
     setStatusBarisSinkron('ok', 'Koneksi berhasil · lembar berisi ' + (hasil.rows || []).length + ' baris');
     renderPengaturan();
     toast('Terhubung ke Google Sheets. Sinkronisasi awal sedang berjalan.');
@@ -1645,7 +1846,7 @@ function eksporSemua(format) {
   const data = urutkanTransaksi(state.tx).map(barisEkspor);
   if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), 'RanelFinance-transaksi.xlsx');
   else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), 'RanelFinance-transaksi.csv');
-  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'Ranel Finance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: { theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom } }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
+  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'RanelFinance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: { theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom } }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
   toast('Berkas ' + format.toUpperCase() + ' berhasil diunduh');
 }
 function eksporLaporan(format) {
@@ -1702,8 +1903,14 @@ function gabungImpor(daftar, punyaId) {
     const t = normalizeTx(Object.assign({}, punyaId ? {} : { id: uid() }, d, { createdAt: d.createdAt || ts, updatedAt: d.updatedAt || ts }));
     if (!t) { gagal++; return; }
     const lama = byId.get(t.id);
-    if (lama) { if (t.updatedAt > lama.updatedAt) { state.tx = state.tx.map(x => x.id === t.id ? t : x); diperbarui++; } }
-    else { state.tx.push(t); byId.set(t.id, t); baru++; }
+    if (lama) {
+      if (t.updatedAt > lama.updatedAt) {
+        // Baris impor yang menggantikan data lokal dianggap baru diubah di perangkat ini (bukan memakai cap waktu lama dari berkas),
+        // sehingga ikut dikirim ke spreadsheet dan tidak dibatalkan oleh isi spreadsheet.
+        t.updatedAt = ts;
+        state.tx = state.tx.map(x => x.id === t.id ? t : x); diperbarui++;
+      }
+    } else { state.tx.push(t); byId.set(t.id, t); baru++; }
   });
   return { baru, diperbarui, gagal };
 }
@@ -1756,6 +1963,7 @@ function renderPengaturan() {
   };
   $('#kat-list').innerHTML = '<h4>Pengeluaran</h4>' + pakai('keluar') + '<h4>Pemasukan</h4>' + pakai('masuk');
   $$('#theme-seg button').forEach(b => b.classList.toggle('active', b.dataset.theme === (S.theme || 'system')));
+  tampilkanPeringatanSkrip();
 }
 
 function renderSemua() { renderBeranda(); renderGrafik(); renderLaporan(); renderPengaturan(); }
@@ -1918,6 +2126,8 @@ function pasangEvent() {
   $('#confirm-ok').addEventListener('click', () => { const a = state.confirmAction; state.confirmAction = null; tutupModal('modal-confirm'); if (a) a(); });
   window.addEventListener('resize', debounce(() => { if (state.view === 'grafik') renderGrafik(); }, 150));
   window.addEventListener('online', () => { if (S.sheetUrl) sinkronisasi(true); });
+  // Setelah beralih dari aplikasi lain: periksa spreadsheet, karena isinya bisa saja sudah diubah sementara aplikasi tidak tampil.
+  document.addEventListener('visibilitychange', () => sinkronOtomatis());
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanTema);
 }
 
@@ -1930,7 +2140,10 @@ function init() {
   renderSemua();
   pasangEvent();
   pasangPWA();
-  if (S.sheetUrl) setTimeout(() => sinkronisasi(true), 1500);
+  setTimeout(() => sinkronOtomatis(), 1500);
+  // Jeda 5 detik lebih pendek dari ketukan pewaktunya, supaya pemeriksaan berkala pertama benar-benar berjalan satu menit
+  // setelah aplikasi dibuka walaupun pemeriksaan saat membuka baru saja dilakukan 1,5 detik setelah halaman muncul.
+  setInterval(() => sinkronOtomatis(intervalSinkronOtomatis() - 5000), INTERVAL_SINKRON_BERKALA);
 }
 init();
 
