@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, OCR struk, dan database Google Sheets.">
+<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, pindah saldo antarrekening, OCR struk, dan database Google Sheets.">
 <meta name="theme-color" id="meta-theme" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ranel Finance">
-<title>Ranel Finance</title>
+<title>Ranel Finance – Pencatat Keuangan</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -265,6 +265,14 @@ select.input { appearance: auto; }
 .head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .link-btn { border: 0; background: none; color: var(--primary); font-size: .82rem; font-weight: 700; padding: 4px 0; cursor: pointer; }
 .search { display: block; margin-bottom: 12px; }
+/* Tombol pintasan di bawah panel saldo: Pindah Saldo dan Pindai Struk. */
+.quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.quick-actions .btn { min-width: 0; padding: 10px 8px; }
+/* Pindah saldo pada daftar transaksi: panah antara rekening asal dan tujuan, serta jumlah netral tanpa tanda + atau −. */
+.panah-pindah { color: var(--muted); font-weight: 700; }
+.tx-item.pindah .tx-amount { color: var(--muted); font-weight: 600; }
+/* Tanda peringatan, misalnya pada pindah saldo yang rekening tujuannya belum dipilih. */
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
 
 .tx-group + .tx-group { margin-top: 8px; }
 .tx-date { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0 4px; font-size: .8rem; font-weight: 700; color: var(--muted); }
@@ -335,6 +343,12 @@ select.input { appearance: auto; }
 .top-list li:last-child { border-bottom: 0; }
 .top-list .top-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-list .top-amt { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Daftar pindah saldo pada laporan: rekening asal → tujuan, catatan, lalu jumlah. */
+.pindah-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.pindah-row:last-child { border-bottom: 0; }
+.pindah-row .pindah-lintasan { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pindah-row .pindah-catatan { display: block; font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pindah-row .pindah-amt { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .table-wrap { width: 100%; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -416,7 +430,28 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 .ocr-result .ocr-row span:last-child { text-align: right; overflow-wrap: anywhere; }
 .ocr-result .total { font-size: 1.15rem; }
 #ocr-text { max-height: 200px; }
-#ocr-items { padding-left: 18px; margin: 8px 0 0; font-size: .85rem; }
+/* Tabel rincian item hasil OCR: nama item boleh wrap, kolom angka tetap rapat kanan. Sel dibuat rapat
+ * (judul kolom boleh dua baris) supaya keempat kolom muat di layar 320 px tanpa gulir mendatar. */
+.ocr-items { margin-top: 6px; font-size: .85rem; }
+.ocr-items th, .ocr-items td { padding: 6px; }
+.ocr-items th { white-space: normal; }
+.ocr-items td:first-child { white-space: normal; min-width: 110px; }
+/* Layar sangat sempit (di bawah 360px): sel lebih rapat dan lebar terkecil kolom item dikurangi, karena dengan jarak 6px
+ * tabel masih 27px lebih lebar daripada kotaknya pada lebar 320px. */
+@media (max-width: 359px) {
+  .ocr-items th, .ocr-items td { padding: 4px; }
+  .ocr-items td:first-child { min-width: 92px; }
+}
+#ocr-step-hasil details { margin-bottom: 10px; }
+/* Keterangan mutu hasil bacaan; berubah warna kuning bila gambar perlu diambil ulang. */
+.ocr-quality { margin: 10px 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: .85rem; }
+.ocr-quality.rendah { background: var(--warn-soft); color: var(--warn); }
+/* Saran untuk struk tarik tunai: kotak keterangan beserta tombol untuk langsung mencatatnya sebagai Pindah Saldo. */
+.ocr-saran-pindah { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: .85rem; }
+.ocr-saran-pindah p { margin: 0 0 8px; }
+/* Form Pindah Saldo: tombol tukar asal/tujuan di tengah, di antara dua pilihan rekening. */
+.pindah-tukar { display: flex; justify-content: center; margin: -4px 0 12px; }
+#pf-hasil { margin-top: -4px; }
 .toast {
   position: fixed;
   left: 50%;
@@ -478,10 +513,15 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <div><h4>Per Sumber Uang</h4><div id="saldo-sumber"></div></div>
       </div>
     </details>
+    <div class="quick-actions">
+      <button type="button" class="btn btn-ghost" id="btn-pindah">🔁 Pindah Saldo</button>
+      <button type="button" class="btn btn-ghost" id="btn-pindai">📷 Pindai Struk</button>
+    </div>
     <div class="chips" id="filter-chips" style="margin-top:0">
       <button class="chip active" data-filter="semua">Semua</button>
       <button class="chip" data-filter="masuk">Pemasukan</button>
       <button class="chip" data-filter="keluar">Pengeluaran</button>
+      <button class="chip" data-filter="transfer">Pindah Saldo</button>
     </div>
     <div class="filter-row">
       <label class="filter-field"><span>Rekening</span><select id="filter-rekening" class="input input-sm" aria-label="Saring menurut rekening"></select></label>
@@ -550,6 +590,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <div class="card"><h3>Pemasukan per Kategori</h3><div id="report-kat-masuk"></div></div>
     </div>
     <div class="card"><h3>5 Pengeluaran Terbesar</h3><ol class="top-list" id="report-top"></ol></div>
+    <div class="card"><h3>Pindah Saldo Bulan Ini</h3><p class="muted small" style="margin-top:0">Perpindahan uang antarrekening. Tidak dihitung sebagai pemasukan atau pengeluaran.</p><div id="report-pindah"></div></div>
     <div class="card"><h3>Rincian Transaksi</h3><div class="table-wrap"><table id="report-table">
       <thead><tr><th>Tanggal</th><th>Kategori</th><th>Catatan</th><th>Rekening</th><th>Sumber Uang</th><th class="num">Jumlah</th></tr></thead>
       <tbody></tbody><tfoot></tfoot>
@@ -560,9 +601,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di SpreadSheet juga muncul di sini.</p>
-      <div class="sync-status" id="sync-status">Belum terhubung ke Google Sheets</div>
-      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening dan sumber uang di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, dua kolom baru ditambahkan otomatis di kolom J dan K hanya bila keduanya masih kosong.</p>
+      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di SpreadSheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -580,6 +621,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
         <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
+        <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
       </details>
@@ -609,7 +651,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Rekening</h2>
-      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi grup <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, e-wallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
+      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi grup <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, eWallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
       <div class="kat-list" id="rek-list"></div>
       <form class="add-kategori" id="form-rekening">
         <select class="input input-sm" id="rek-kelompok" aria-label="Kelompok rekening"><option value="tunai">Tunai</option><option value="nontunai">Non-Tunai</option></select>
@@ -653,7 +695,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button class="btn btn-danger-text" id="btn-reset">Hapus Semua Data</button>
       </div>
       <p class="muted small" id="install-hint" style="margin-top:12px">Untuk memasang: di Chrome/Edge buka menu browser → <b>Instal aplikasi</b> atau <b>Tambahkan ke Layar Utama</b>; di Safari iPhone: <b>Bagikan → Ke Layar Utama</b>.</p>
-      <p class="muted small">Ranel Finance versi <span id="app-version"></span> Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
+      <p class="muted small">Ranel Finance versi <span id="app-version"></span>. Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
     </div>
   </section>
 </main>
@@ -688,12 +730,39 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <label class="field"><span>Rekening</span><select id="tx-rekening" class="input"></select></label>
         <label class="field"><span>Sumber uang</span><select id="tx-sumber-uang" class="input"></select></label>
       </div>
-      <p class="small muted" id="tx-ocr-note" hidden>Jumlah dan tanggal diisi otomatis dari struk. Periksa kembali sebelum menyimpan.</p>
+      <p class="small muted" id="tx-ocr-note" hidden>Jumlah, tanggal, rekening, dan catatan diisi otomatis dari struk. Periksa kembali sebelum menyimpan.</p>
       <div class="sheet-actions">
         <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Pindai Struk</button>
         <button type="submit" class="btn btn-primary" id="tx-btn-simpan">Simpan</button>
       </div>
+      <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Pindah Saldo</button>
       <button type="button" class="btn btn-danger-text hidden" id="tx-btn-hapus" style="width:100%;margin-top:8px">Hapus transaksi ini</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= MODAL: PINDAH SALDO ================= -->
+<div class="modal" id="modal-pindah" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pf-title">
+    <div class="sheet-head"><h2 id="pf-title">Pindah Saldo</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
+    <form id="form-pindah" novalidate>
+      <input type="hidden" id="pf-id">
+      <p class="muted small">Memindahkan uang dari satu rekening ke rekening lain, misalnya tarik tunai dari rekening bank ke uang tunai, atau sebaliknya. Pindah saldo tidak menambah pemasukan atau pengeluaran.</p>
+      <label class="field"><span>Jumlah (Rp)</span><input id="pf-jumlah" class="input" inputmode="decimal" placeholder="0" autocomplete="off" required></label>
+      <label class="field"><span>Dari rekening</span><select id="pf-dari" class="input"></select></label>
+      <div class="pindah-tukar"><button type="button" class="btn btn-ghost btn-sm" id="pf-tukar" aria-label="Tukar rekening asal dan tujuan">⇄ Tukar asal dan tujuan</button></div>
+      <label class="field"><span>Ke rekening</span><select id="pf-ke" class="input"></select></label>
+      <div class="row2">
+        <label class="field"><span>Tanggal</span><input id="pf-tanggal" class="input" type="date" required></label>
+        <label class="field"><span>Sumber uang</span><select id="pf-sumber" class="input"></select></label>
+      </div>
+      <label class="field"><span>Catatan (opsional)</span><input id="pf-catatan" class="input" placeholder="Contoh: tarik tunai" maxlength="200"></label>
+      <p class="small muted" id="pf-hasil"></p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn btn-primary" id="pf-btn-simpan">Simpan</button>
+      </div>
+      <button type="button" class="btn btn-danger-text hidden" id="pf-btn-hapus" style="width:100%;margin-top:8px">Hapus pindah saldo ini</button>
     </form>
   </div>
 </div>
@@ -705,7 +774,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
     <div class="sheet-head"><h2 id="ocr-title">Pindai Struk (OCR)</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
 
     <div id="ocr-step-pilih">
-      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda; koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR.</p>
+      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda; koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
       <div class="ocr-actions">
         <label class="btn btn-primary"><input type="file" id="ocr-file-camera" accept="image/*" capture="environment" hidden>📷 Kamera</label>
         <label class="btn btn-ghost"><input type="file" id="ocr-file-gallery" accept="image/*" hidden>🖼️ Galeri</label>
@@ -721,12 +790,30 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div id="ocr-step-hasil" class="hidden">
       <div class="card ocr-result" style="box-shadow:none;background:var(--surface-2)">
-        <div class="ocr-row total"><span>Total terdeteksi</span><strong id="ocr-total"></strong></div>
-        <div class="ocr-row"><span>Tanggal</span><span id="ocr-tanggal"></span></div>
-        <div class="ocr-row"><span>Merchant</span><span id="ocr-merchant"></span></div>
+        <div class="ocr-row total"><span>Total belanja</span><strong id="ocr-total"></strong></div>
+        <div class="ocr-row" id="ocr-row-subtotal"><span>Subtotal</span><span id="ocr-subtotal"></span></div>
+        <div class="ocr-row" id="ocr-row-diskon"><span>Diskon / potongan</span><span id="ocr-diskon"></span></div>
+        <div class="ocr-row" id="ocr-row-pajak"><span>Pajak &amp; biaya layanan</span><span id="ocr-pajak"></span></div>
+        <div class="ocr-row" id="ocr-row-bayar"><span>Dibayar</span><span id="ocr-tunai"></span></div>
+        <div class="ocr-row" id="ocr-row-kembalian"><span>Kembalian</span><span id="ocr-kembalian"></span></div>
+        <div class="ocr-row" id="ocr-row-metode"><span>Metode pembayaran</span><span id="ocr-metode"></span></div>
+        <div class="ocr-row" id="ocr-row-tanggal"><span>Tanggal &amp; jam</span><span id="ocr-tanggal"></span></div>
+        <div class="ocr-row" id="ocr-row-merchant"><span>Merchant</span><span id="ocr-merchant"></span></div>
+        <div class="ocr-row" id="ocr-row-alamat"><span>Alamat</span><span id="ocr-alamat"></span></div>
+        <div class="ocr-row" id="ocr-row-nomor"><span>Nomor struk</span><span id="ocr-nomor"></span></div>
+        <div class="ocr-row" id="ocr-row-kasir"><span>Kasir</span><span id="ocr-kasir"></span></div>
         <div class="ocr-row"><span>Kategori perkiraan</span><span id="ocr-kategori"></span></div>
+        <div class="ocr-row"><span>Rekening yang disarankan</span><span id="ocr-rekening"></span></div>
       </div>
-      <details><summary class="small" style="cursor:pointer">Item terdeteksi &amp; teks mentah</summary><ul id="ocr-items"></ul><pre id="ocr-text"></pre></details>
+      <p class="ocr-quality" id="ocr-quality"></p>
+      <div class="ocr-saran-pindah" id="ocr-saran-pindah" hidden>
+        <p class="small" id="ocr-saran-teks"></p>
+        <button type="button" class="btn btn-ghost" id="ocr-btn-pindah">🔁 Catat sebagai Pindah Saldo</button>
+      </div>
+      <details open><summary class="small" style="cursor:pointer">Rincian item yang terbaca (<span id="ocr-jumlah-item">0</span>)</summary>
+        <div class="table-wrap"><table class="ocr-items"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Harga satuan</th><th class="num">Jumlah</th></tr></thead><tbody id="ocr-items"></tbody></table></div>
+      </details>
+      <details><summary class="small" style="cursor:pointer">Teks mentah hasil pembacaan</summary><pre id="ocr-text"></pre></details>
       <div class="sheet-actions" style="margin-top:14px">
         <button type="button" class="btn btn-ghost" id="ocr-ulang">Ganti Gambar</button>
         <button type="button" class="btn btn-primary" id="ocr-pakai">Gunakan Hasil Ini</button>
@@ -758,9 +845,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 3)
+// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 4)
 // Pemasangan baru:
-// 1) SpreadSheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
+// 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
 // 3) Salin URL berakhiran /exec ke aplikasi Ranel Finance (menu Pengaturan).
 // Memperbarui dari versi lama:
@@ -769,10 +856,15 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 // Perubahan versi 3: dua kolom baru ditambahkan di belakang kolom yang sudah ada, yaitu "rekening" (tempat uang disimpan:
 // tunai atau non-tunai) dan "sumberUang" (asal uang, misalnya suami atau istri). Pada lembar buatan versi 2, kedua judul itu
 // ditambahkan otomatis di kolom J dan K saat pertama kali tersambung, dan hanya bila kolom J dan K masih kosong.
-var SCRIPT_VERSION = 3;
+// Perubahan versi 4: satu kolom baru ditambahkan di belakangnya, yaitu "rekeningTujuan" (rekening tujuan pindah saldo; baris
+// jenisnya "transfer"). Pada lembar buatan versi 3 judul itu ditambahkan otomatis di kolom L, dan pada lembar buatan versi 2
+// ketiga kolom baru ditambahkan di kolom J, K, dan L, selalu hanya bila kolom tersebut masih kosong.
+var SCRIPT_VERSION = 4;
 var SHEET_NAME = 'Transaksi';
-var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang'];
-var HEADERS_LAMA = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
+var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
+var HEADERS_V2 = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
+// Susunan judul kolom menurut versi aplikasi yang membuat lembar: versi 2 (9 kolom) dan versi 3 (11 kolom).
+var SUSUNAN_LAMA = [HEADERS_V2, HEADERS.slice(0, 11)];
 
 function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -786,43 +878,52 @@ function getSheet_() {
   return sh;
 }
 
-// Menambahkan judul kolom "rekening" dan "sumberUang" pada lembar buatan versi 2. Selalu dijalankan di dalam kunci skrip.
-// Aman untuk lembar apa pun: bila baris judulnya bukan susunan versi 2, tidak ada yang diubah (cekKepala_ yang menjelaskan
-// masalahnya); bila kolom J dan K sudah berisi sesuatu yang lain, proses dihentikan tanpa menulis apa pun.
+// Menambahkan judul kolom yang belum ada pada lembar buatan versi lama (versi 2 atau 3). Selalu dijalankan di dalam kunci skrip.
+// Aman untuk lembar apa pun: bila baris judulnya bukan susunan versi lama, tidak ada yang diubah (cekKepala_ yang menjelaskan
+// masalahnya); bila kolom yang akan dipakai sudah berisi sesuatu yang lain, proses dihentikan tanpa menulis apa pun.
 function perbaruiJudul_(sh) {
-  var lama;
-  try {
-    lama = sh.getRange(1, 1, 1, HEADERS_LAMA.length).getValues()[0];
-  } catch (err) {
-    return; // lembar memiliki kurang dari 9 kolom: biarkan cekKepala_ yang memberi keterangan
-  }
-  for (var i = 0; i < HEADERS_LAMA.length; i++) {
-    if (asText_(lama[i]).trim().toLowerCase() !== HEADERS_LAMA[i].toLowerCase()) return;
-  }
+  var lama = susunanLama_(sh);
+  if (!lama) return;
   var maks = sh.getMaxColumns();
-  var awalBaru = HEADERS_LAMA.length + 1; // kolom J
-  if (maks >= HEADERS.length) {
-    var jk = sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).getValues()[0];
-    if (asText_(jk[0]).trim().toLowerCase() === HEADERS[9].toLowerCase() && asText_(jk[1]).trim().toLowerCase() === HEADERS[10].toLowerCase()) return;
-  }
+  var awalBaru = lama.length + 1; // kolom pertama yang belum ada pada susunan lama itu
+  var jumlah = HEADERS.length - awalBaru + 1;
   // Kolom yang akan dipakai harus kosong sampai baris terakhir yang berisi.
   var last = sh.getLastRow();
   if (maks >= awalBaru && last > 0) {
-    var isi = sh.getRange(1, awalBaru, last, Math.min(HEADERS.length - HEADERS_LAMA.length, maks - HEADERS_LAMA.length)).getValues();
+    var isi = sh.getRange(1, awalBaru, last, Math.min(jumlah, maks - lama.length)).getValues();
     for (var r = 0; r < isi.length; r++) {
       for (var c = 0; c < isi[r].length; c++) {
         if (asText_(isi[r][c]).trim() !== '') {
           throw new Error('Lembar "' + SHEET_NAME + '" sudah berisi data lain di kolom ' + kolomHuruf_(awalBaru + c) +
-            ', tempat kolom baru "' + HEADERS[awalBaru - 1 + c] + '" akan diletakkan. Pindahkan data itu ke kolom lain (misalnya ke kolom M dan seterusnya), lalu sinkronkan ulang.');
+            ', tempat kolom baru "' + HEADERS[awalBaru - 1 + c] + '" akan diletakkan. Pindahkan data itu ke kolom lain (misalnya ke kolom ' +
+            kolomHuruf_(HEADERS.length + 1) + ' dan seterusnya), lalu sinkronkan ulang.');
         }
       }
     }
   }
-  if (maks < HEADERS.length) sh.insertColumnsAfter(HEADERS_LAMA.length, HEADERS.length - maks);
-  sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).setValues([HEADERS.slice(HEADERS_LAMA.length)]);
+  if (maks < HEADERS.length) sh.insertColumnsAfter(lama.length, HEADERS.length - maks);
+  sh.getRange(1, awalBaru, 1, jumlah).setValues([HEADERS.slice(lama.length)]);
 }
 
-function kolomHuruf_(n) { return String.fromCharCode(64 + n); } // hanya dipakai untuk kolom J dan K
+// Mengembalikan susunan judul versi lama yang persis dipakai lembar itu, atau null bila lembar sudah memakai susunan terbaru
+// ataupun judulnya bukan susunan mana pun. Susunan yang lebih baru diperiksa lebih dahulu, karena lembar 11 kolom juga cocok
+// dengan sembilan kolom pertama susunan 9 kolom.
+function susunanLama_(sh) {
+  var maks = sh.getMaxColumns();
+  var kepala = maks > 0 ? sh.getRange(1, 1, 1, Math.min(maks, HEADERS.length)).getValues()[0] : [];
+  var teks = HEADERS.map(function (_, i) { return i < kepala.length ? asText_(kepala[i]).trim().toLowerCase() : ''; });
+  var sama = function (n) {
+    for (var i = 0; i < n; i++) if (teks[i] !== HEADERS[i].toLowerCase()) return false;
+    return true;
+  };
+  if (sama(HEADERS.length)) return null;
+  for (var s = SUSUNAN_LAMA.length - 1; s >= 0; s--) {
+    if (sama(SUSUNAN_LAMA[s].length)) return SUSUNAN_LAMA[s];
+  }
+  return null;
+}
+
+function kolomHuruf_(n) { return String.fromCharCode(64 + n); } // hanya dipakai untuk kolom J sampai M
 
 // Tanggal ditulis menurut zona waktu spreadsheet agar hari yang terbaca sama dengan yang terlihat di lembar.
 function asText_(v) {
@@ -928,9 +1029,9 @@ function upsert_(sh, rows) {
     var values = HEADERS.map(function (h) { return r[h] === undefined || r[h] === null ? '' : String(r[h]); });
     var baris = index[String(r.id)];
     if (baris) {
-      // Aplikasi versi lama belum mengenal kolom "rekening" dan "sumberUang", sehingga baris yang dikirimnya tidak memuat keduanya.
-      // Isi kedua kolom itu di lembar dipertahankan agar tidak ikut terhapus.
-      for (var c = HEADERS_LAMA.length; c < HEADERS.length; c++) {
+      // Aplikasi versi lama belum mengenal kolom "rekening", "sumberUang", dan "rekeningTujuan", sehingga baris yang dikirimnya
+      // tidak memuat kolom-kolom itu. Isi kolom tersebut di lembar dipertahankan agar tidak ikut terhapus.
+      for (var c = HEADERS_V2.length; c < HEADERS.length; c++) {
         if (!Object.prototype.hasOwnProperty.call(r, HEADERS[c])) values[c] = existing[baris - 2][HEADERS[c]];
       }
       sh.getRange(baris, 1, 1, HEADERS.length).setValues([values]);
@@ -957,7 +1058,7 @@ function onEdit(e) {
     if (!e || !e.range) return;
     var sh = e.range.getSheet();
     if (!sh || sh.getName() !== SHEET_NAME) return;
-    // Lembar lama belum memiliki kolom J dan K; keduanya ditambahkan saat aplikasi membaca lembar ini.
+    // Lembar lama belum memiliki kolom J, K, dan L; kolom itu ditambahkan saat aplikasi membaca lembar ini.
     if (sh.getMaxColumns() < HEADERS.length) return;
     var awal = Math.max(e.range.getRow(), 2);
     var akhir = Math.min(e.range.getLastRow(), sh.getLastRow(), awal + 199);
@@ -1007,7 +1108,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke SpreadSheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -1035,9 +1136,11 @@ function doPost(e) {
 (function () {
 'use strict';
 // ===================== BAGIAN 1: STATE, PENYIMPANAN, BERANDA, FORM TRANSAKSI =====================
+// Kunci penyimpanan tetap memakai nama lama ("catatuang") agar data yang sudah tercatat tetap terbaca setelah aplikasi berganti nama.
 const TX_KEY = 'catatuang.tx.v1';
 const SET_KEY = 'catatuang.settings.v1';
-const APP_VERSION = '1.2';
+const NAMA_APLIKASI = 'Ranel Finance';
+const APP_VERSION = '1.3';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -1054,8 +1157,9 @@ const PALET = ['#0f766e', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#0891b2',
 const NAMA_BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 // Urutan kolom pada spreadsheet. Kolom baru selalu ditambahkan di belakang agar kolom lembar yang sudah ada tidak bergeser.
-const HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang'];
-const TEKS = { masuk: 'Pemasukan', keluar: 'Pengeluaran' };
+const HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
+const TEKS = { masuk: 'Pemasukan', keluar: 'Pengeluaran', transfer: 'Pindah Saldo' };
+const KATEGORI_PINDAH = TEKS.transfer;
 
 // ---------- Util ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1134,26 +1238,37 @@ function loadSettings() {
   catch (e) { return setelanAwal(); }
 }
 function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(S)); }
-// "masuk" dikenali dari beberapa sebutan (misalnya "Pemasukan" yang diketik langsung di spreadsheet); selain itu dianggap pengeluaran.
-const jenisDari = v => /^(masuk|pemasukan|income|in)$/i.test(String(v === null || v === undefined ? '' : v).trim()) ? 'masuk' : 'keluar';
+// "masuk" dikenali dari beberapa sebutan (misalnya "Pemasukan" yang diketik langsung di spreadsheet); "transfer" (pindah saldo
+// antarrekening) dari "transfer", "pindah saldo", atau "mutasi"; selain itu dianggap pengeluaran.
+function jenisDari(v) {
+  const s = String(v === null || v === undefined ? '' : v).replace(/[\s._-]+/g, ' ').trim();
+  if (/^(?:transfer|pindah|mutasi)(?: saldo)?$/.test(s.toLowerCase())) return 'transfer';
+  return /^(?:masuk|pemasukan|income|in)$/i.test(s) ? 'masuk' : 'keluar';
+}
+// Pindah saldo sah bila rekening asal dan rekening tujuannya berbeda. Baris yang belum lengkap (misalnya rekening tujuannya belum
+// diisi di spreadsheet) tetap ditampilkan, tetapi tidak mengubah saldo rekening mana pun sampai dilengkapi.
+const pindahSah = t => !!t && t.jenis === 'transfer' && !!t.rekeningTujuan && t.rekeningTujuan.toLowerCase() !== t.rekening.toLowerCase();
 function normalizeTx(t) {
   if (!t || typeof t !== 'object') return null;
   const tanggal = normalisasiTanggal(t.tanggal);
   const jumlah = parseAngka(t.jumlah);
   if (!tanggal || !isFinite(jumlah)) return null;
   const createdAt = Number(t.createdAt) || now();
+  const jenis = jenisDari(t.jenis);
   return {
     id: String(t.id || uid()),
-    jenis: jenisDari(t.jenis),
+    jenis,
     tanggal,
-    kategori: String(t.kategori || 'Lainnya').trim() || 'Lainnya',
+    // Pindah saldo tidak memiliki kategori: baris yang kosong diberi keterangan "Pindah Saldo".
+    kategori: String(t.kategori || '').trim() || (jenis === 'transfer' ? KATEGORI_PINDAH : 'Lainnya'),
     jumlah: Math.round(jumlah * 100) / 100,
     catatan: String(t.catatan || ''),
     sumber: t.sumber === 'ocr' ? 'ocr' : 'manual',
     createdAt,
     updatedAt: Number(t.updatedAt) || createdAt,
     rekening: namaBaku(t.rekening, semuaRekeningSetelan()) || REKENING_TUNAI,
-    sumberUang: namaBaku(t.sumberUang, daftarSumberSetelan())
+    sumberUang: namaBaku(t.sumberUang, daftarSumberSetelan()),
+    rekeningTujuan: jenis === 'transfer' ? namaBaku(t.rekeningTujuan, semuaRekeningSetelan()) : ''
   };
 }
 function loadTx() {
@@ -1215,7 +1330,10 @@ const ikonRekening = nama => ikonKelompok[kelompokRekening(nama)];
 function semuaRekening() {
   const out = semuaRekeningSetelan();
   const ada = new Set(out.map(n => n.toLowerCase()));
-  state.tx.forEach(t => { if (!ada.has(t.rekening.toLowerCase())) { ada.add(t.rekening.toLowerCase()); out.push(t.rekening); } });
+  state.tx.forEach(t => {
+    // Rekening tujuan pindah saldo juga diikutkan, supaya nama dari perangkat lain tetap bisa dipilih dan disaring.
+    [t.rekening, t.rekeningTujuan].forEach(n => { if (n && !ada.has(n.toLowerCase())) { ada.add(n.toLowerCase()); out.push(n); } });
+  });
   return out;
 }
 const daftarRekening = kelompok => semuaRekening().filter(n => kelompokRekening(n) === kelompok);
@@ -1236,22 +1354,35 @@ const labelRekening = nama => ikonRekening(nama) + ' ' + nama;
 
 // Menjumlahkan pemasukan dan pengeluaran per nama (sumber uang atau rekening). Hasil diurutkan menurut "urutan";
 // nama yang tidak ada di "urutan" ditempatkan di akhir.
-function ringkasPerNama(tx, ambil, urutan) {
+// Pindah saldo (jenis "transfer") tidak pernah dihitung sebagai pemasukan atau pengeluaran. Bila "hitungPindah" benar (dipakai
+// pada perhitungan per rekening), jumlahnya mengurangi rekening asal dan menambah rekening tujuan. Pada perhitungan per sumber
+// uang jumlahnya tidak dihitung karena uangnya tidak berpindah ke orang lain.
+function ringkasPerNama(tx, ambil, urutan, hitungPindah) {
   const m = new Map();
+  const baris = nama => {
+    if (!m.has(nama)) m.set(nama, { nama, masuk: 0, keluar: 0, jumlah: 0, pindahMasuk: 0, pindahKeluar: 0 });
+    return m.get(nama);
+  };
   tx.forEach(t => {
-    const nama = ambil(t);
-    if (!m.has(nama)) m.set(nama, { nama, masuk: 0, keluar: 0, jumlah: 0 });
-    const o = m.get(nama);
-    o[t.jenis] += t.jumlah;
+    const o = baris(ambil(t));
     o.jumlah++;
+    if (t.jenis === 'transfer') {
+      if (hitungPindah && pindahSah(t)) { o.pindahKeluar += t.jumlah; baris(t.rekeningTujuan).pindahMasuk += t.jumlah; }
+      return;
+    }
+    o[t.jenis] += t.jumlah;
   });
   const posisi = new Map(urutan.map((n, i) => [n, i]));
   const tingkat = o => posisi.has(o.nama) ? posisi.get(o.nama) : urutan.length;
-  return Array.from(m.values(), o => Object.assign(o, { selisih: o.masuk - o.keluar })).sort((a, b) => tingkat(a) - tingkat(b));
+  return Array.from(m.values(), o => Object.assign(o, { selisih: o.masuk - o.keluar + o.pindahMasuk - o.pindahKeluar })).sort((a, b) => tingkat(a) - tingkat(b));
 }
 const ambilSumber = t => namaSumber(t), ambilRekening = t => t.rekening, ambilKelompok = t => labelKelompok[kelompokRekening(t.rekening)];
 // Transaksi yang rekeningnya termasuk dalam satu kelompok (tunai / non-tunai); ringkasPerNama hanya memakai daftar untuk urutan, bukan untuk menyaring.
 const txKelompokRekening = (tx, kelompok) => tx.filter(t => kelompokRekening(t.rekening) === kelompok);
+// Ringkasan per rekening dengan pindah saldo dihitung sebagai perpindahan antarrekening. Seluruh transaksi diringkas sekaligus
+// (bukan per kelompok), lalu barisnya dipilih menurut kelompoknya: rekening tujuan harus ikut bertambah walaupun pindah saldonya
+// dicatat dari rekening kelompok lain.
+const ringkasRekening = tx => ringkasPerNama(tx, ambilRekening, semuaRekening(), true);
 
 // ---------- Agregasi ----------
 const diBulan = (t, key) => t.tanggal.startsWith(key);
@@ -1305,14 +1436,31 @@ function gantiNamaTx(ambil, tetap, lama, baru) {
   if (berubah) simpanDanSegarkan();
   return berubah;
 }
+// Mengganti nama sebuah rekening pada semua transaksi yang memakainya, baik sebagai rekening asal maupun sebagai rekening
+// tujuan pindah saldo (dipakai saat pengguna mengganti nama di Pengaturan).
+function gantiNamaRekening(lama, baru) {
+  const ts = now();
+  let berubah = 0;
+  state.tx = state.tx.map(t => {
+    const asal = t.rekening.toLowerCase() === lama.toLowerCase();
+    const tujuan = t.jenis === 'transfer' && !!t.rekeningTujuan && t.rekeningTujuan.toLowerCase() === lama.toLowerCase();
+    if (!asal && !tujuan) return t;
+    berubah++;
+    return Object.assign({}, t, { rekening: asal ? baru : t.rekening, rekeningTujuan: tujuan ? baru : t.rekeningTujuan, updatedAt: ts });
+  });
+  if (berubah) simpanDanSegarkan();
+  return berubah;
+}
 // Memberi sumber uang kepada transaksi lama yang belum memilikinya; bila "rekening" diisi, rekening transaksi itu juga diganti.
+// Rekening asal pindah saldo tidak diganti, karena harus tetap berbeda dari rekening tujuannya.
 function tetapkanSumberLama(sumber, rekening) {
   const ts = now();
   let berubah = 0;
   state.tx = state.tx.map(t => {
     if (t.sumberUang) return t;
     berubah++;
-    return Object.assign({}, t, { sumberUang: sumber, rekening: rekening || t.rekening, updatedAt: ts });
+    const gantiRekening = rekening && t.jenis !== 'transfer';
+    return Object.assign({}, t, { sumberUang: sumber, rekening: gantiRekening ? rekening : t.rekening, updatedAt: ts });
   });
   if (berubah) simpanDanSegarkan();
   return berubah;
@@ -1387,8 +1535,9 @@ function isiOpsiBulan(select, nilai) {
 const cocokRekening = t => {
   const f = state.filterRekening;
   if (!f) return true;
-  if (f.startsWith('g:')) return kelompokRekening(t.rekening) === f.slice(2);
-  return t.rekening === f.slice(2);
+  // Pindah saldo tercakup bila rekening asal ATAU rekening tujuannya sesuai dengan saringan.
+  const cocok = nama => f.startsWith('g:') ? kelompokRekening(nama) === f.slice(2) : nama === f.slice(2);
+  return cocok(t.rekening) || (t.jenis === 'transfer' && !!t.rekeningTujuan && cocok(t.rekeningTujuan));
 };
 // Mengisi sebuah <select> dengan opsi [{nilai, label, kelompok?}]. Opsi hanya ditulis ulang bila daftarnya berubah, agar pilihan
 // yang sedang terbuka tidak tertutup ketika daftar transaksi digambar ulang. Nilai yang tidak ada di daftar dikembalikan ke "".
@@ -1429,7 +1578,7 @@ function renderSaldo() {
   const jumlah = (daftar, o) => daftar.reduce((a, x) => a + x[o], 0);
   let html = '';
   KELOMPOK_REKENING.forEach(k => {
-    const daftar = ringkasPerNama(txKelompokRekening(state.tx, k), ambilRekening, daftarRekening(k));
+    const daftar = ringkasRekening(state.tx).filter(o => kelompokRekening(o.nama) === k);
     if (!daftar.length) return;
     html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => baris(esc(labelRekening(o.nama)), o.selisih)).join('') +
       baris('Total ' + labelKelompok[k], jumlah(daftar, 'selisih'), true);
@@ -1462,13 +1611,13 @@ function renderBeranda() {
   const tersaring = !!(state.filterRekening || state.filterSumber);
   $('#filter-reset').classList.toggle('hidden', !tersaring);
   let tx = r.tx.filter(t => (state.filter === 'semua' || t.jenis === state.filter) && cocokRekening(t) && (!state.filterSumber || namaSumber(t) === state.filterSumber));
-  if (state.cari) { const q = state.cari.toLowerCase(); tx = tx.filter(t => (t.catatan + ' ' + t.kategori + ' ' + t.rekening + ' ' + namaSumber(t)).toLowerCase().includes(q)); }
+  if (state.cari) { const q = state.cari.toLowerCase(); tx = tx.filter(t => (t.catatan + ' ' + t.kategori + ' ' + t.rekening + ' ' + (t.rekeningTujuan || '') + ' ' + namaSumber(t)).toLowerCase().includes(q)); }
   tx.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.createdAt - a.createdAt);
   $('#sum-jumlah').textContent = tx.length ? tx.length + ' transaksi' + (state.cari ? ' (hasil pencarian)' : tersaring ? ' (hasil filter)' : '') : '';
 
   const list = $('#tx-list');
   if (!state.tx.length) {
-    list.innerHTML = '<div class="empty"><strong>Belum ada transaksi</strong>Tekan tombol + untuk mencatat pemasukan atau pengeluaran, atau pilih 📷 Pindai Struk untuk membaca struk belanja secara otomatis.</div>';
+    list.innerHTML = '<div class="empty"><strong>Belum ada transaksi</strong>Tekan tombol + untuk mencatat pemasukan atau pengeluaran, pilih 🔁 Pindah Saldo untuk memindahkan uang antar rekening, atau pilih 📷 Pindai Struk untuk membaca struk belanja secara otomatis.</div>';
     return;
   }
   if (!tx.length) {
@@ -1482,14 +1631,19 @@ function renderBeranda() {
     const net = jumlahkan(item, 'masuk') - jumlahkan(item, 'keluar');
     html += '<div class="tx-group"><div class="tx-date"><span>' + fmtTanggal(tanggal, true) + '</span><span class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? '+' : '−') + fmtUang(Math.abs(net)) + '</span></div>';
     item.forEach(t => {
-      const k = kategoriInfo(t.kategori, t.jenis);
-      const warna = warnaKategori(t.kategori);
-      html += '<button type="button" class="tx-item" data-id="' + esc(t.id) + '">' +
+      const pindah = t.jenis === 'transfer';
+      // Pindah saldo memakai ikon dan ketebalan warna yang sama, bukan ikon kategori, karena bukan pemasukan atau pengeluaran.
+      const k = pindah ? { ikon: '🔁' } : kategoriInfo(t.kategori, t.jenis);
+      const warna = pindah ? '#475569' : warnaKategori(t.kategori);
+      const lintasan = pindah
+        ? esc(labelRekening(t.rekening)) + ' <span class="panah-pindah">→</span> ' + (t.rekeningTujuan ? esc(labelRekening(t.rekeningTujuan)) : '<span class="tag warn">tujuan belum dipilih</span>')
+        : esc(labelRekening(t.rekening));
+      html += '<button type="button" class="tx-item' + (pindah ? ' pindah' : '') + '" data-id="' + esc(t.id) + '">' +
         '<span class="avatar" style="background:' + warna + '22">' + k.ikon + '</span>' +
         '<span class="tx-main"><span class="tx-title">' + esc(t.kategori) + (t.sumber === 'ocr' ? '<span class="tag">OCR</span>' : '') + '</span>' +
         (t.catatan ? '<span class="tx-sub">' + esc(t.catatan) + '</span>' : '') +
-        '<span class="tx-meta">' + esc(labelRekening(t.rekening)) + ' · ' + esc(namaSumber(t)) + '</span></span>' +
-        '<span class="tx-amount ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</span></button>';
+        '<span class="tx-meta">' + lintasan + ' · ' + esc(namaSumber(t)) + '</span></span>' +
+        '<span class="tx-amount' + (pindah ? '' : t.jenis === 'masuk' ? ' pos' : ' neg') + '">' + (pindah ? '' : t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</span></button>';
     });
     html += '</div>';
   });
@@ -1499,9 +1653,20 @@ function renderBeranda() {
 // ---------- Form transaksi ----------
 function isiOpsiKategori(jenis, terpilih) {
   const sel = $('#tx-kategori');
-  const daftar = kategoriList(jenis);
+  const daftar = kategoriList(jenis) || [];
   sel.innerHTML = daftar.map(k => '<option value="' + esc(k.nama) + '">' + esc(k.nama) + '</option>').join('');
   if (terpilih && daftar.some(k => k.nama === terpilih)) sel.value = terpilih;
+}
+// Opsi rekening yang dikelompokkan tunai / non-tunai, diikuti rekening dari transaksi yang sudah tidak ada di daftar Pengaturan.
+function opsiRekeningHTML() {
+  const r = rekeningSetelan();
+  const diDaftar = n => r.tunai.concat(r.nontunai).some(x => x.toLowerCase() === n.toLowerCase());
+  const opsi = daftar => daftar.map(n => '<option value="' + esc(n) + '">' + esc(labelRekening(n)) + '</option>').join('');
+  let html = '';
+  if (r.tunai.length) html += '<optgroup label="Tunai">' + opsi(r.tunai) + '</optgroup>';
+  if (r.nontunai.length) html += '<optgroup label="Non-Tunai">' + opsi(r.nontunai) + '</optgroup>';
+  html += semuaRekening().filter(n => !diDaftar(n)).map(n => '<option value="' + esc(n) + '">' + esc(labelRekening(n)) + '</option>').join('');
+  return html;
 }
 // Pilihan rekening pada form: kelompok tunai lebih dahulu, lalu non-tunai. Transaksi baru memakai rekening yang terakhir dipakai.
 function isiOpsiRekening(terpilih) {
@@ -1535,6 +1700,8 @@ function formatInputJumlah(el) {
   el.value = angka ? Number(angka).toLocaleString('id-ID') + (bagian.length > 1 ? ',' + bagian[1].replace(/\D/g, '').slice(0, 2) : '') : '';
 }
 function bukaFormTx(id, awal) {
+  // Baris pindah saldo disunting lewat form Pindah Saldo, bukan lewat form pemasukan/pengeluaran.
+  if (id) { const ada = state.tx.find(x => x.id === id); if (ada && ada.jenis === 'transfer') return bukaFormPindah(id); }
   state.editingId = id || null;
   state.pendingSumber = (awal && awal.sumber) || 'manual';
   const t = id ? state.tx.find(x => x.id === id) : null;
@@ -1550,6 +1717,8 @@ function bukaFormTx(id, awal) {
   isiOpsiSumberUang(t ? t.sumberUang : awal && awal.sumberUang);
   $('#tx-btn-hapus').classList.toggle('hidden', !t);
   $('#tx-btn-ocr').classList.toggle('hidden', !!t);
+  // Tautan "Pindah Saldo" hanya muncul pada transaksi baru: pemasukan/pengeluaran yang sudah tersimpan tidak dapat diubah jenisnya.
+  $('#tx-btn-pindah').classList.toggle('hidden', !!t);
   $('#tx-ocr-note').hidden = state.pendingSumber !== 'ocr';
   bukaModal('modal-tx');
 }
@@ -1571,6 +1740,93 @@ function simpanFormTx(e) {
   tutupModal('modal-tx');
   if (id) { ubahTx(id, data); toast('Transaksi diperbarui'); }
   else { tambahTx(data); toast(data.jenis === 'masuk' ? 'Pemasukan tercatat' : 'Pengeluaran tercatat'); }
+}
+
+// ---------- Form Pindah Saldo ----------
+// Rekening tujuan yang disarankan: rekening pertama dari kelompok yang berlawanan (tunai <-> non-tunai), karena itulah perpindahan
+// yang paling sering dilakukan, misalnya tarik tunai dari rekening bank atau setor tunai ke rekening bank.
+function saranTujuan(dari) {
+  const kelompok = kelompokRekening(dari);
+  const lain = kelompok === 'tunai' ? 'nontunai' : 'tunai';
+  return daftarRekening(lain)[0] || daftarRekening(kelompok).find(n => n.toLowerCase() !== String(dari).toLowerCase()) || '';
+}
+function isiOpsiPindah() {
+  const html = opsiRekeningHTML();
+  $('#pf-dari').innerHTML = html;
+  $('#pf-ke').innerHTML = html;
+  $('#pf-sumber').innerHTML = '<option value="">' + SUMBER_BELUM + '</option>' + daftarSumberSetelan().map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+}
+function bukaFormPindah(id, awal) {
+  const semua = semuaRekening();
+  if (!id && semua.length < 2) return toast('Pindah Saldo membutuhkan dua rekening atau lebih. Tambahkan rekening di Pengaturan.', true);
+  const t = id ? state.tx.find(x => x.id === id) : null;
+  state.editingId = t ? t.id : null;
+  $('#pf-title').textContent = t ? 'Ubah Pindah Saldo' : 'Pindah Saldo';
+  $('#pf-id').value = t ? t.id : '';
+  const jumlah = t ? t.jumlah : (awal && isFinite(awal.jumlah) ? awal.jumlah : 0);
+  $('#pf-jumlah').value = jumlah ? Number(jumlah).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '';
+  $('#pf-tanggal').value = t ? t.tanggal : (awal && awal.tanggal) || toISODate(new Date());
+  isiOpsiPindah();
+  const adaDi = n => semua.some(x => x.toLowerCase() === String(n).toLowerCase());
+  let dari = t ? t.rekening : (awal && awal.rekening) || '';
+  if (!dari || !adaDi(dari)) dari = adaDi(S.rekeningTerakhir) ? S.rekeningTerakhir : semua[0];
+  let ke = t ? t.rekeningTujuan : (awal && awal.rekeningTujuan) || saranTujuan(dari);
+  // Rekening yang sudah dihapus dari daftar Pengaturan tetap ditampilkan sebagai pilihan agar nilainya tidak berubah tanpa disadari.
+  if (ke && !adaDi(ke)) $('#pf-ke').insertAdjacentHTML('beforeend', '<option value="' + esc(ke) + '">' + esc(labelRekening(ke)) + '</option>');
+  $('#pf-dari').value = dari;
+  $('#pf-ke').value = ke || '';
+  const daftarSumber = daftarSumberSetelan();
+  const sumber = t ? t.sumberUang : (daftarSumber.includes(S.sumberUangTerakhir) ? S.sumberUangTerakhir : '');
+  if (sumber && !daftarSumber.includes(sumber)) $('#pf-sumber').insertAdjacentHTML('beforeend', '<option value="' + esc(sumber) + '">' + esc(sumber) + '</option>');
+  $('#pf-sumber').value = sumber;
+  $('#pf-catatan').value = t ? t.catatan : (awal && awal.catatan) || '';
+  $('#pf-btn-hapus').classList.toggle('hidden', !t);
+  bukaModal('modal-pindah');
+  perbaruiPratinjauPindah();
+}
+// Tombol tukar: asal dan tujuan dibalik (berguna bila pengguna salah memilih arah).
+function tukarRekeningPindah() {
+  const a = $('#pf-dari').value, b = $('#pf-ke').value;
+  $('#pf-dari').value = b;
+  $('#pf-ke').value = a;
+}
+// Keterangan di bawah form Pindah Saldo: saldo kedua rekening menurut catatan dan hasilnya setelah dipindah, supaya akibatnya
+// terlihat sebelum disimpan. Pindah saldo yang sedang diubah tidak ikut dihitung, karena jumlah barunya belum tersimpan.
+function perbaruiPratinjauPindah() {
+  const el = $('#pf-hasil');
+  if (!el) return;
+  const dari = $('#pf-dari').value, ke = $('#pf-ke').value;
+  if (!dari || !ke) { el.textContent = ''; return; }
+  const jumlah = parseAngka($('#pf-jumlah').value);
+  const ringkas = ringkasRekening(state.tx.filter(t => t.id !== state.editingId));
+  const saldo = nama => { const o = ringkas.find(x => x.nama.toLowerCase() === nama.toLowerCase()); return o ? o.selisih : 0; };
+  let sesudah = '';
+  if (isFinite(jumlah) && jumlah > 0) {
+    sesudah = dari.toLowerCase() === ke.toLowerCase()
+      ? ' Rekening asal dan tujuan sama; pilih rekening yang berbeda.'
+      : ' Setelah disimpan: ' + labelRekening(dari) + ' menjadi ' + fmtUang(saldo(dari) - jumlah) + ' dan ' + labelRekening(ke) + ' menjadi ' + fmtUang(saldo(ke) + jumlah) + '.';
+  }
+  el.textContent = 'Saldo tercatat sekarang: ' + labelRekening(dari) + ' ' + fmtUang(saldo(dari)) + ' · ' + labelRekening(ke) + ' ' + fmtUang(saldo(ke)) + '.' + sesudah;
+}
+function simpanFormPindah(e) {
+  e.preventDefault();
+  const jumlah = parseAngka($('#pf-jumlah').value);
+  const tanggal = normalisasiTanggal($('#pf-tanggal').value);
+  const dari = $('#pf-dari').value, ke = $('#pf-ke').value;
+  if (!isFinite(jumlah) || jumlah <= 0) return toast('Isi jumlah dengan angka lebih dari 0.', true);
+  if (!tanggal) return toast('Tanggal pindah saldo belum valid.', true);
+  if (!dari || !ke) return toast('Pilih rekening asal dan rekening tujuan.', true);
+  if (dari.toLowerCase() === ke.toLowerCase()) return toast('Rekening asal dan rekening tujuan tidak boleh sama.', true);
+  const data = {
+    jenis: 'transfer', tanggal, kategori: KATEGORI_PINDAH, jumlah, catatan: $('#pf-catatan').value.trim(), sumber: 'manual',
+    rekening: dari, rekeningTujuan: ke, sumberUang: $('#pf-sumber').value
+  };
+  S.rekeningTerakhir = dari;
+  S.sumberUangTerakhir = data.sumberUang;
+  const id = state.editingId;
+  tutupModal('modal-pindah');
+  if (id) { ubahTx(id, data); toast('Pindah saldo diperbarui'); }
+  else { tambahTx(data); toast('Pindah saldo ' + fmtUang(jumlah) + ' tercatat'); }
 }
 
 // ===================== BAGIAN 2: GRAFIK SVG =====================
@@ -1819,14 +2075,15 @@ function htmlTabelKategori(daftar, total) {
 
 // ---------- Tabel per sumber uang dan per rekening ----------
 // Bahan perbandingan untuk satu bulan laporan: ringkasan bulan itu, angka bulan lalu, dan saldo sampai akhir bulan laporan.
-function konteksBagi(key, ambil, urutan) {
+// "hitungPindah" benar pada perhitungan per rekening: pindah saldo mengurangi rekening asal dan menambah rekening tujuan.
+function konteksBagi(key, ambil, urutan, hitungPindah) {
   const p = key.split('-').map(Number);
   const batas = monthKey(new Date(p[0], p[1], 1)); // tanggal 1 bulan berikutnya: transaksi sebelum tanggal itu ikut di dalam saldo
   return {
     key,
     r: ringkasanBulan(key),
-    lalu: ringkasPerNama(ringkasanBulan(bulanLalu(key)).tx, ambil, urutan),
-    saldo: ringkasPerNama(state.tx.filter(t => t.tanggal < batas), ambil, urutan)
+    lalu: ringkasPerNama(ringkasanBulan(bulanLalu(key)).tx, ambil, urutan, hitungPindah),
+    saldo: ringkasPerNama(state.tx.filter(t => t.tanggal < batas), ambil, urutan, hitungPindah)
   };
 }
 const tandaUang = n => (n < 0 ? '−' : '') + fmtUang(Math.abs(n));
@@ -1841,10 +2098,14 @@ function barisBagi(o, ctx, ikon) {
   if (ubah !== null) keterangan.push((ubah >= 0 ? '▲ ' : '▼ ') + Math.abs(ubah).toFixed(1) + '% pengeluaran dari bulan lalu');
   else if (o.keluar) keterangan.push('belum ada pengeluaran pada bulan lalu');
   const s = saldo.find(x => x.nama === o.nama);
+  // Pindah saldo hanya ada pada baris per rekening; ditampilkan terpisah agar jelas bahwa bukan pemasukan/pengeluaran.
+  const pindah = (o.pindahMasuk || o.pindahKeluar)
+    ? '<span class="bagi-sub">Pindah saldo: masuk ' + fmtUang(o.pindahMasuk) + ' · keluar ' + fmtUang(o.pindahKeluar) + '</span>'
+    : '';
   return '<div class="bagi-row">' +
     '<span class="bagi-name">' + (ikon ? esc(labelRekening(o.nama)) : '<span class="dot" style="background:' + warnaSumber(o.nama) + '"></span>' + esc(o.nama)) + '</span>' +
     '<span class="bagi-amt ' + (o.selisih < 0 ? 'neg' : o.selisih > 0 ? 'pos' : '') + '">' + tandaUang(o.selisih) + '</span>' +
-    '<span class="bagi-sub">Masuk ' + fmtUang(o.masuk) + ' · Keluar ' + fmtUang(o.keluar) + '</span>' +
+    '<span class="bagi-sub">Masuk ' + fmtUang(o.masuk) + ' · Keluar ' + fmtUang(o.keluar) + '</span>' + pindah +
     (keterangan.length ? '<span class="bagi-sub">' + keterangan.join(' · ') + '</span>' : '') +
     '<span class="bagi-sub">Saldo s.d. ' + fmtBulan(key) + ': ' + tandaUang(s ? s.selisih : 0) + '</span>' +
     '</div>';
@@ -1858,18 +2119,30 @@ function htmlTabelSumber(key) {
   const daftar = ringkasPerNama(ctx.r.tx, ambilSumber, urutanSumber());
   return daftar.map(o => barisBagi(o, ctx, false)).join('') + barisTotalBagi('Total', ctx.r.selisih);
 }
-// Rekening dikelompokkan menjadi tunai dan non-tunai, masing-masing dengan jumlah seluruh kelompoknya.
+// Rekening dikelompokkan menjadi tunai dan non-tunai, masing-masing dengan jumlah seluruh kelompoknya. Seluruh transaksi bulan
+// itu diringkas sekaligus (pindah saldo dari rekening kelompok lain juga menambah rekening di kelompok ini), lalu barisnya
+// dipilih menurut kelompoknya.
 function htmlTabelRekening(key) {
-  const ctx = konteksBagi(key, ambilRekening, semuaRekening());
+  const ctx = konteksBagi(key, ambilRekening, semuaRekening(), true);
   if (!ctx.r.tx.length) return tanpaTransaksi;
+  const ringkas = ringkasRekening(ctx.r.tx);
   let html = '';
   KELOMPOK_REKENING.forEach(k => {
-    const daftar = ringkasPerNama(txKelompokRekening(ctx.r.tx, k), ambilRekening, daftarRekening(k));
+    const daftar = ringkas.filter(o => kelompokRekening(o.nama) === k);
     if (!daftar.length) return;
     html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => barisBagi(o, ctx, true)).join('') +
       barisTotalBagi('Total ' + labelKelompok[k], daftar.reduce((a, o) => a + o.selisih, 0));
   });
   return html + barisTotalBagi('Total seluruh rekening', ctx.r.selisih);
+}
+// Daftar pindah saldo pada satu bulan: rekening asal → rekening tujuan, tanggal dan catatan, lalu jumlahnya (tanpa tanda).
+function htmlTabelPindah(tx) {
+  if (!tx.length) return '<p class="muted small">Tidak ada pindah saldo pada bulan ini.</p>';
+  const urut = tx.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.createdAt - b.createdAt);
+  return urut.map(t => '<div class="pindah-row"><span class="pindah-lintasan">' + esc(labelRekening(t.rekening)) + ' <span class="panah-pindah">→</span> ' +
+    (t.rekeningTujuan ? esc(labelRekening(t.rekeningTujuan)) : '<span class="tag warn">tujuan belum dipilih</span>') +
+    '<span class="pindah-catatan">' + fmtTanggal(t.tanggal) + (t.catatan ? ' · ' + esc(t.catatan) : '') + ' · ' + esc(namaSumber(t)) + '</span></span>' +
+    '<span class="pindah-amt">' + fmtUang(t.jumlah) + '</span></div>').join('');
 }
 
 function renderLaporan() {
@@ -1885,19 +2158,22 @@ function renderLaporan() {
   const pemasukanPct = lalu.masuk ? ((r.masuk - lalu.masuk) / lalu.masuk * 100) : null;
   const delta = v => v === null ? 'Belum ada pembanding' : (v >= 0 ? '▲ ' : '▼ ') + Math.abs(v).toFixed(1) + '% dari bulan lalu';
   const kelas = v => v === null ? '' : v <= 0 ? 'pos' : 'neg';
+  const jumlahPindah = r.tx.filter(t => t.jenis === 'transfer').length;
+  const biasa = r.tx.filter(t => t.jenis !== 'transfer'); // pindah saldo bukan pemasukan/pengeluaran, jadi tidak ikut "transaksi terbesar"
   $('#report-stats').innerHTML =
     '<div class="card"><span class="stat-label">Pemasukan</span><span class="stat-value pos">' + fmtUang(r.masuk) + '</span><span class="stat-delta ' + (pemasukanPct === null ? '' : pemasukanPct >= 0 ? 'pos' : 'neg') + '">' + delta(pemasukanPct) + '</span></div>' +
     '<div class="card"><span class="stat-label">Pengeluaran</span><span class="stat-value neg">' + fmtUang(r.keluar) + '</span><span class="stat-delta ' + kelas(selisihPct) + '">' + delta(selisihPct) + '</span></div>' +
     '<div class="card"><span class="stat-label">' + (r.selisih >= 0 ? 'Surplus' : 'Defisit') + '</span><span class="stat-value ' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</span><span class="stat-delta">Pemasukan − pengeluaran</span></div>' +
     '<div class="card"><span class="stat-label">Rata-rata Pengeluaran/Hari</span><span class="stat-value">' + fmtUang(r.keluar / r.totalHari) + '</span><span class="stat-delta">Atas ' + r.totalHari + ' hari</span></div>' +
-    '<div class="card"><span class="stat-label">Jumlah Transaksi</span><span class="stat-value">' + r.jumlah + '</span><span class="stat-delta">' + r.tx.filter(t => t.jenis === 'keluar').length + ' keluar · ' + r.tx.filter(t => t.jenis === 'masuk').length + ' masuk</span></div>' +
-    '<div class="card"><span class="stat-label">Transaksi Terbesar</span><span class="stat-value">' + (r.tx.length ? fmtUang(Math.max(...r.tx.map(t => t.jumlah))) : 'Rp 0') + '</span><span class="stat-delta">Nilai tertinggi bulan ini</span></div>';
+    '<div class="card"><span class="stat-label">Jumlah Transaksi</span><span class="stat-value">' + r.jumlah + '</span><span class="stat-delta">' + r.tx.filter(t => t.jenis === 'keluar').length + ' keluar · ' + r.tx.filter(t => t.jenis === 'masuk').length + ' masuk' + (jumlahPindah ? ' · ' + jumlahPindah + ' pindah saldo' : '') + '</span></div>' +
+    '<div class="card"><span class="stat-label">Transaksi Terbesar</span><span class="stat-value">' + (biasa.length ? fmtUang(Math.max(...biasa.map(t => t.jumlah))) : 'Rp 0') + '</span><span class="stat-delta">Nilai tertinggi bulan ini</span></div>';
 
   // Tabel per sumber uang dan per rekening lebih dahulu, karena keduanya yang membedakan asal dan tempat uang.
   $('#report-sumber').innerHTML = htmlTabelSumber(key);
   $('#report-rekening').innerHTML = htmlTabelRekening(key);
   $('#report-kat-keluar').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'keluar')), r.keluar);
   $('#report-kat-masuk').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'masuk')), r.masuk);
+  $('#report-pindah').innerHTML = htmlTabelPindah(r.tx.filter(t => t.jenis === 'transfer'));
 
   const top = r.tx.filter(t => t.jenis === 'keluar').sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
   $('#report-top').innerHTML = top.length
@@ -1905,8 +2181,11 @@ function renderLaporan() {
     : '<li class="muted">Tidak ada pengeluaran pada bulan ini.</li>';
 
   const urut = r.tx.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.createdAt - b.createdAt);
-  $('#report-table tbody').innerHTML = urut.map(t =>
-    '<tr><td>' + fmtTanggal(t.tanggal) + '</td><td>' + esc(t.kategori) + '</td><td class="wrap">' + esc(t.catatan || '—') + '</td><td>' + esc(t.rekening) + '</td><td>' + esc(namaSumber(t)) + '</td><td class="num ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</td></tr>').join('')
+  // Pindah saldo pada tabel rincian: kolom rekening memuat "asal → tujuan" dan jumlahnya tanpa tanda (bukan pemasukan/pengeluaran).
+  const barisTabel = t => t.jenis === 'transfer'
+    ? '<tr><td>' + fmtTanggal(t.tanggal) + '</td><td>' + esc(t.kategori) + '</td><td class="wrap">' + esc(t.catatan || '—') + '</td><td>' + esc(t.rekening) + ' → ' + esc(t.rekeningTujuan || '—') + '</td><td>' + esc(namaSumber(t)) + '</td><td class="num muted">' + fmtUang(t.jumlah) + '</td></tr>'
+    : '<tr><td>' + fmtTanggal(t.tanggal) + '</td><td>' + esc(t.kategori) + '</td><td class="wrap">' + esc(t.catatan || '—') + '</td><td>' + esc(t.rekening) + '</td><td>' + esc(namaSumber(t)) + '</td><td class="num ' + (t.jenis === 'masuk' ? 'pos' : 'neg') + '">' + (t.jenis === 'masuk' ? '+' : '−') + fmtUang(t.jumlah) + '</td></tr>';
+  $('#report-table tbody').innerHTML = urut.map(barisTabel).join('')
     || '<tr><td colspan="6" class="muted">Belum ada transaksi pada bulan ini.</td></tr>';
   $('#report-table tfoot').innerHTML = '<tr><td colspan="5"><b>Saldo bulan ini</b></td><td class="num"><b class="' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</b></td></tr>';
 }
@@ -1927,39 +2206,232 @@ function muatTesseract() {
   return tesseractPromise;
 }
 
-// Mengubah gambar menjadi skala abu dengan kontras yang diperkuat agar teks struk lebih mudah dibaca.
-function praprosesGambar(img) {
-  const sisiMaks = 1800, sisiMin = 900;
-  const w = img.naturalWidth, h = img.naturalHeight;
-  let skala = Math.min(sisiMaks / Math.max(w, h), 1);
-  if (Math.min(w, h) * skala < sisiMin) skala = Math.min(skala * (sisiMin / (Math.min(w, h) * skala)), sisiMaks / Math.max(w, h));
+// ---------- Praproses gambar ----------
+// Tujuannya membuat foto struk biasa (gelap, miring, berbayang, di atas meja yang berwarna gelap) menjadi hampir seperti hasil pindai:
+// latar gelap di sekitar kertas dihapus, bayangan dan gradasi cahaya diratakan, struk diluruskan, lalu teks ditebalkan.
+
+// Rata-rata kotak di sekitar setiap piksel (dua lintasan berjalan, jadi tidak tergantung besar jendela). Dipakai untuk memperkirakan
+// kecerahan latar dan untuk menajamkan teks.
+function kotakBlur(data, w, h, radius) {
+  const antara = new Float32Array(data.length), hasil = new Float32Array(data.length);
+  const jendela = radius * 2 + 1;
+  for (let y = 0; y < h; y++) {
+    const baris = y * w;
+    let jumlah = 0;
+    for (let x = -radius; x <= radius; x++) jumlah += data[baris + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      antara[baris + x] = jumlah / jendela;
+      jumlah += data[baris + Math.min(w - 1, x + radius + 1)] - data[baris + Math.max(0, x - radius)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let jumlah = 0;
+    for (let y = -radius; y <= radius; y++) jumlah += antara[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      hasil[y * w + x] = jumlah / jendela;
+      jumlah += antara[Math.min(h - 1, y + radius + 1) * w + x] - antara[Math.max(0, y - radius) * w + x];
+    }
+  }
+  return hasil;
+}
+
+// Ambang Otsu: nilai yang paling baik memisahkan piksel gelap (teks) dari piksel terang (kertas).
+function ambangOtsu(histogram, total) {
+  let jumlah = 0;
+  for (let i = 0; i < 256; i++) jumlah += i * histogram[i];
+  let jumlahBawah = 0, bobotBawah = 0, terbaik = -1, ambang = 127;
+  for (let t = 0; t < 255; t++) {
+    bobotBawah += histogram[t];
+    if (!bobotBawah) continue;
+    const bobotAtas = total - bobotBawah;
+    if (!bobotAtas) break;
+    jumlahBawah += t * histogram[t];
+    const selisih = jumlahBawah / bobotBawah - (jumlah - jumlahBawah) / bobotAtas;
+    const antarKelas = bobotBawah * bobotAtas * selisih * selisih;
+    if (antarKelas > terbaik) { terbaik = antarKelas; ambang = t; }
+  }
+  return ambang;
+}
+
+// Memperkirakan kemiringan struk dalam derajat. Bila garis-garis teks sudah mendatar, jumlah piksel gelap pada setiap baris
+// sangat berbeda antara baris teks dan baris kosong (varians terbesar). Dihitung pada gambar yang diperkecil agar cepat.
+// Hasil positif berarti teks turun ke arah kanan.
+function perkiraanKemiringan(biner, w, h) {
+  const skala = Math.min(1, 320 / w);
+  const kw = Math.max(1, Math.round(w * skala)), kh = Math.max(1, Math.round(h * skala));
+  const hitung = new Uint32Array(kw * kh);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.min(kh - 1, Math.floor(y * skala)) * kw;
+    for (let x = 0; x < w; x++) if (!biner[y * w + x]) hitung[sy + Math.min(kw - 1, Math.floor(x * skala))]++;
+  }
+  const titik = [];
+  for (let i = 0; i < hitung.length; i++) if (hitung[i]) titik.push(i % kw, Math.floor(i / kw));
+  if (titik.length < 400) return 0;
+  const diagonal = Math.hypot(kw, kh);
+  const ketajaman = sudut => {
+    const sin = Math.sin(sudut * Math.PI / 180), cos = Math.cos(sudut * Math.PI / 180);
+    const profil = new Float32Array(Math.ceil(2 * diagonal) + 4);
+    for (let i = 0; i < titik.length; i += 2) profil[Math.round(titik[i + 1] * cos - titik[i] * sin + diagonal)]++;
+    let jumlah = 0, jumlahKuadrat = 0;
+    for (let i = 0; i < profil.length; i++) { jumlah += profil[i]; jumlahKuadrat += profil[i] * profil[i]; }
+    return jumlahKuadrat - jumlah * jumlah / profil.length;
+  };
+  let terbaik = 0, nilaiTerbaik = -1;
+  const cari = (dari, sampai, langkah) => {
+    for (let a = dari; a <= sampai + 1e-9; a += langkah) {
+      const v = ketajaman(a);
+      if (v > nilaiTerbaik) { nilaiTerbaik = v; terbaik = a; }
+    }
+  };
+  cari(-6, 6, 0.5);
+  cari(terbaik - 0.5, terbaik + 0.5, 0.1);
+  return Math.round(terbaik * 10) / 10;
+}
+
+function kanvasDariAbu(nila, w, h) {
   const cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(w * skala));
-  cv.height = Math.max(1, Math.round(h * skala));
+  cv.width = w;
+  cv.height = h;
   const ctx = cv.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, cv.width, cv.height);
-  try {
-    const citra = ctx.getImageData(0, 0, cv.width, cv.height);
-    const d = citra.data;
-    const histogram = new Array(256).fill(0);
-    for (let i = 0; i < d.length; i += 4) {
-      const abu = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-      d[i] = d[i + 1] = d[i + 2] = abu;
-      histogram[abu]++;
-    }
-    const total = cv.width * cv.height;
-    let rendah = 0, tinggi = 255, acc = 0;
-    for (let i = 0; i < 256; i++) { acc += histogram[i]; if (acc >= total * 0.02) { rendah = i; break; } }
-    acc = 0;
-    for (let i = 255; i >= 0; i--) { acc += histogram[i]; if (acc >= total * 0.02) { tinggi = i; break; } }
-    const rentang = Math.max(1, tinggi - rendah);
-    for (let i = 0; i < d.length; i += 4) {
-      const v = Math.max(0, Math.min(255, Math.round((d[i] - rendah) * 255 / rentang)));
-      d[i] = d[i + 1] = d[i + 2] = v;
-    }
-    ctx.putImageData(citra, 0, 0);
-  } catch (e) { /* gambar dari sumber yang sama tidak perlu diproses ulang */ }
+  const citra = ctx.createImageData(w, h), d = citra.data;
+  for (let i = 0, p = 0; i < nila.length; i++, p += 4) {
+    const v = nila[i] | 0;
+    d[p] = d[p + 1] = d[p + 2] = v;
+    d[p + 3] = 255;
+  }
+  ctx.putImageData(citra, 0, 0);
   return cv;
+}
+function abuDariKanvas(cv) {
+  const d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data;
+  const out = new Float32Array(cv.width * cv.height);
+  for (let i = 0, p = 0; i < out.length; i++, p += 4) out[i] = d[p];
+  return out;
+}
+// Memutar gambar sehingga teks yang miring menjadi lurus. Kanvas baru dibuat lebih besar supaya sudutnya tidak terpotong.
+function putarKanvas(sumber, sudut) {
+  const a = Math.abs(sudut) * Math.PI / 180;
+  const w = sumber.width, h = sumber.height;
+  const nw = Math.ceil(w * Math.cos(a) + h * Math.sin(a)) + 2, nh = Math.ceil(w * Math.sin(a) + h * Math.cos(a)) + 2;
+  const cv = document.createElement('canvas');
+  cv.width = nw;
+  cv.height = nh;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, nw, nh);
+  ctx.translate(nw / 2, nh / 2);
+  // Putaran positif pada kanvas menggeser sisi kanan ke bawah; kemiringan yang terukur adalah sebaliknya, jadi dikurangi.
+  ctx.rotate(-sudut * Math.PI / 180);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sumber, -w / 2, -h / 2);
+  return cv;
+}
+
+// Hasil: { cv: gambar yang sudah dipertajam, biner: versi hitam-putihnya, sudut: kemiringan yang diluruskan (derajat) }.
+function praprosesGambar(img) {
+  const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+  if (!w0 || !h0) return null;
+  // Sisi panjang dibuat 1500-2200 piksel: gambar kecil diperbesar (huruf struk biasanya kecil), gambar besar diperkecil agar cepat.
+  let skala = Math.min(2200 / Math.max(w0, h0), 1);
+  if (Math.max(w0, h0) * skala < 1500) skala = Math.min(1500 / Math.max(w0, h0), 3);
+  const w = Math.max(1, Math.round(w0 * skala)), h = Math.max(1, Math.round(h0 * skala));
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, w, h);
+  let d;
+  try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return { cv, biner: cv, sudut: 0 }; }
+  const n = w * h;
+  const abu = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) abu[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+
+  // 1) Latar gelap di sekitar kertas (meja, dompet, sarung tangan) dibuat putih. Hanya daerah gelap yang tersambung dengan tepi
+  //    gambar yang dihapus, jadi tulisan dan gambar gelap di dalam struk tidak ikut hilang.
+  const lokal = kotakBlur(abu, w, h, 10);
+  const gelap = new Uint8Array(n);
+  const tumpukan = [];
+  const coba = i => { if (!gelap[i] && lokal[i] < 90) { gelap[i] = 1; tumpukan.push(i); } };
+  for (let x = 0; x < w; x++) { coba(x); coba((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { coba(y * w); coba(y * w + w - 1); }
+  while (tumpukan.length) {
+    const i = tumpukan.pop(), x = i % w, y = (i - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h) coba(ny * w + nx);
+      }
+    }
+  }
+  let terhapus = 0;
+  for (let i = 0; i < n; i++) if (gelap[i]) terhapus++;
+  // Foto yang terlalu gelap seluruhnya tidak boleh ikut terhapus.
+  if (terhapus < n * 0.35) for (let i = 0; i < n; i++) if (gelap[i]) abu[i] = 255;
+
+  // 2) Perataan cahaya: setiap piksel dibagi dengan kecerahan sekitarnya, sehingga bayangan dan kertas yang menguning menjadi putih.
+  const radiusLatar = Math.max(12, Math.round(Math.min(w, h) / 50));
+  const latar = kotakBlur(abu, w, h, radiusLatar);
+  let datar = new Float32Array(n);
+  for (let i = 0; i < n; i++) datar[i] = Math.max(0, Math.min(255, abu[i] / Math.max(latar[i], 1) * 255));
+
+  // 3) Pelurusan: kemiringan diukur pada gambar hitam-putih, lalu diterapkan hanya bila cukup berarti.
+  let sudut = 0;
+  try {
+    const histogram = new Uint32Array(256);
+    for (let i = 0; i < n; i++) histogram[datar[i] | 0]++;
+    const ambang = ambangOtsu(histogram, n);
+    const biner = new Uint8Array(n);
+    for (let i = 0; i < n; i++) biner[i] = datar[i] < ambang ? 0 : 255;
+    sudut = perkiraanKemiringan(biner, w, h);
+  } catch (e) { sudut = 0; }
+  let lebar = w, tinggi = h, nilai = datar;
+  if (Math.abs(sudut) >= 0.4) {
+    const cvDatar = putarKanvas(kanvasDariAbu(datar, w, h), sudut);
+    nilai = abuDariKanvas(cvDatar);
+    lebar = cvDatar.width;
+    tinggi = cvDatar.height;
+  }
+
+  // 4) Rentang kontras: hitam pada 0,5% piksel tergelap, putih pada tingkat kertas. Lalu teks ditebalkan (unsharp mask).
+  const m = nilai.length;
+  const histogram2 = new Uint32Array(256);
+  for (let i = 0; i < m; i++) histogram2[Math.max(0, Math.min(255, nilai[i] | 0))]++;
+  const persentil = p => { let ak = 0; for (let i = 0; i < 256; i++) { ak += histogram2[i]; if (ak >= m * p) return i; } return 255; };
+  const bawah = persentil(0.005), atas = Math.max(bawah + 20, persentil(0.75));
+  const kecil = kotakBlur(nilai, lebar, tinggi, 1);
+  const tajam = new Float32Array(m);
+  for (let i = 0; i < m; i++) {
+    const v = (nilai[i] - bawah) * 255 / (atas - bawah);
+    const latarKecil = (kecil[i] - bawah) * 255 / (atas - bawah);
+    tajam[i] = Math.max(0, Math.min(255, v + 0.5 * (v - latarKecil)));
+  }
+
+  // 5) Versi hitam-putih untuk tahap pembacaan kedua.
+  const histogram3 = new Uint32Array(256);
+  for (let i = 0; i < m; i++) histogram3[tajam[i] | 0]++;
+  const ambang2 = ambangOtsu(histogram3, m);
+  const hitamPutih = new Uint8Array(m);
+  for (let i = 0; i < m; i++) hitamPutih[i] = tajam[i] < ambang2 ? 0 : 255;
+  return { cv: kanvasDariAbu(tajam, lebar, tinggi), biner: kanvasDariAbu(hitamPutih, lebar, tinggi), sudut };
+}
+
+// ---------- Perbaikan angka hasil pembacaan ----------
+// Mesin OCR sering tertukar antara huruf dan angka yang mirip rupa (O dengan 0, I atau l dengan 1, S dengan 5). Huruf pada kata yang
+// mengandung angka diganti hanya bila hasilnya persis berbentuk angka uang atau tanggal, sehingga nama seperti "OVO" tidak berubah.
+function perbaikiAngkaBaris(baris) {
+  const ganti = kata => kata.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5');
+  return baris.split(' ').map(kata => {
+    if (!/\d/.test(kata)) return kata;
+    if (/^\d{1,2}[\/\-.][\dOoIl|S]{1,2}[\/\-.][\dOoIl|S]{2,4}$/.test(kata)) return ganti(kata);
+    const diganti = ganti(kata);
+    // Tidak ada huruf yang berubah: kata dibiarkan apa adanya (termasuk tanda baca di belakangnya).
+    if (diganti === kata) return kata;
+    const bersih = diganti.replace(/[.,:;]+$/, '');
+    const bentukUang = /^(?:Rp\.?)?[-+]?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?$|^(?:Rp\.?)?[-+]?\d+(?:[.,]\d{1,2})?$/;
+    return bentukUang.test(bersih) ? bersih : kata;
+  }).join(' ');
 }
 
 function tebakKategori(teks, merchant) {
@@ -1981,69 +2453,356 @@ function tebakKategori(teks, merchant) {
   return 'Lainnya';
 }
 
-// Membaca teks hasil OCR: cari total, tanggal, merchant, dan daftar item.
-function parseStruk(teks) {
-  const baris = teks.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const KATA_TOTAL = /grand\s*total|total\s*(bayar|pembayaran|belanja|tagihan|akhir|harga|item)?|jumlah\s*(bayar|pembayaran|total)?|amount\s*due|tot[ae]l/i;
-  const KATA_SUB = /sub\s*total|subtotal/i;
-  const KATA_BAYAR = /tunai|cash|debit|kredit|credit|card|qris|qr\s*is|gopay|ovo\b|shopee\s*pay|dana\b|transfer|pembayaran|bayar|payment/i;
-  const KATA_BATAL = /kembali|kembalian|change\b|pajak|ppn|pb1|tax|service|biaya\s*layanan|\bsvc\b|disc|diskon|promo|rounding|pembulatan|saldo|balance|point|poin|dpp|qty|ppn\s*bm|tunai\s*dibayarkan|cash\s*tendered|nilai\s*barang/i;
+// ---------- Pengurai teks struk ----------
+const POLA_UANG = '(?:Rp\\.?\\s*)?[-+]?\\d{1,3}(?:[.,]\\d{3})*(?:[.,]\\d{1,2})?|(?:Rp\\.?\\s*)?[-+]?\\d+(?:[.,]\\d{1,2})?';
+const RE_UANG_AKHIR = new RegExp('(' + POLA_UANG + ')\\s*$');
+const RE_HANYA_ANGKA = /^(?:Rp\.?\s*)?[-+]?[\d.,]+\s*$/;
+const RE_WAKTU = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
+const RE_TANGGAL = /\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b/g;
+const RE_JAM = /\b([01]?\d|2[0-3]):(\d{2})(?::\d{2})?\b/;
+// Baris data mesin EDC (nomor persetujuan, trace, MID, dan sebagainya) memuat banyak angka yang bukan jumlah uang.
+const RE_EDC = /appv|approv|trace|batch|\bmid\b|\btid\b|\baid\b|\btvr\b|\btsi\b|\barc\b|card\s*(no|num)|\bpan\b|issuer|acquirer|entry\s*mode|\*{3,}|x{4,}|no\s*kartu|nomor\s*kartu|\bref\b|ref\s*no|rrn\b|\bstan\b|\bhost\b|settlement/i;
+// Jenis setiap baris dilihat dari keterangannya (baris tanpa angkanya). Urutan pemeriksaan menentukan: "Total Bayar" adalah total
+// walau mengandung kata "bayar", sedangkan "Tunai" adalah uang yang diserahkan, bukan total belanja.
+const KATA_STRUK = {
+  jumlahItem: /total\s*(qty|item|pcs|barang|produk)|jumlah\s*(item|qty|pcs|barang|produk)/i,
+  kembalian: /kembalian|kembali\b|change\b|cash\s*back/i,
+  totalUtama: /grand\s*total|total\s*(bayar|pembayaran|tagihan|akhir|belanja|paid|amount|due)|jumlah\s*(bayar|pembayaran|dibayar|tagihan)|amount\s*due/i,
+  tunai: /tunai|cash|tendered|uang\s*(pelanggan|diterima|dibayar|bayar)|^bayar\b|^dibayar\b/i,
+  subtotal: /sub\s*total|subtotal|total\s*barang|nilai\s*barang|\bdpp\b/i,
+  diskon: /diskon|discount|\bdisc\b|potongan|voucher|kupon|coupon|promo/i,
+  pajak: /pajak|ppn|\bpb\s?[12]\b|\btax\b|\bvat\b/i,
+  layanan: /service|biaya\s*layanan|\bsvc\b|biaya\s*admin|admin\s*fee|charge\s*restoran|biaya\s*transaksi|ongkir|delivery\s*fee|biaya\s*kirim/i,
+  pembulatan: /pembulatan|rounding|rounded/i,
+  totalBiasa: /^total\s*:?$|^total\s+(belanja|harga|akhir|tagihan)\b/i,
+  totalLain: /total|tot[ae]l/i,
+  // "Jumlah Penarikan" pada struk ATM dan sejenisnya: jumlah uang yang ditarik, bukan jumlah item.
+  jumlah: /^jumlah\b|penarikan|withdraw/i
+};
+const RE_ITEM_DILARANG = /struk|nota|invoice|receipt|kwitansi|kasir|cashier|\bitem\b|\bqty\b|\bpcs\b|diskon|discount|\bdisc\b|potongan|voucher|kupon|terima\s*kasih|thank\s*you|alamat|address|telp|telepon|phone|npwp|\bmid\b|batch|trace|appv|\bcard\b|saldo|balance|poin|point|total|bayar|tunai|kembalian|kembali|pajak|ppn|\bpbi?\s?[12]\b|service|layanan|admin|qris|gopay|\bovo\b|debit|kredit|credit|member|pelanggan|customer|tgl|tanggal|\bdate\b|\btime\b|\bjam\b|shift|outlet|\bserver\b|waiter|operator|\bref\b|no\.?\s*(struk|nota|trans)|petugas|merchant|pembayaran|payment|rounding|pembulatan|\bdpp\b|nilai\s*barang|\bjumlah\b|^jl\.?|^jalan|\bblok\b|\bno\.?\s*$|\bkel\b|\bkec\b|\bkab\b|\bkota\b|\btax\b|\bvat\b/i;
+const RE_SATUAN = /\b(kg|g|l|ml|liter|pcs|pc|pack|sachet|botol|bungkus|porsi|lembar|kali|org|orang|unit|kotak|kaleng|batang|lusin|rim)\b\s*$/i;
+// Nomor kode seperti "34.401.12" (kode SPBU) bukan tanggal dan bukan jumlah uang: kelompok terakhirnya hanya 1-2 angka.
+const RE_KODE = /\b\d{1,3}(?:[.\-]\d{3})+[.\-]\d{1,2}\b/g;
+const tanpaWaktuTanggal = l => l.replace(RE_WAKTU, ' ').replace(RE_KODE, ' ').replace(RE_TANGGAL, ' ').replace(/\s+/g, ' ').trim();
+// Angka uang di ujung kanan sebuah baris (tanpa tanda persen); NaN bila baris tidak berakhir dengan angka.
+const angkaDiAkhir = l => {
+  if (/%\s*$/.test(l)) return NaN;
+  const m = l.replace(/[.,:;]+(\s*)$/, '$1').replace(/\s*(?:Rp|IDR)\s*\.?\s*$/i, '').match(RE_UANG_AKHIR);
+  if (!m) return NaN;
+  const n = parseAngka(m[1]);
+  return isFinite(n) && n !== 0 ? Math.abs(n) : NaN;
+};
 
-  const jumlahDiAkhir = l => { const m = l.match(/(?:Rp\.?\s*)?([-+]?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)\s*$/i); return m ? parseAngka(m[1]) : NaN; };
-  const kandidat = [];
-  baris.forEach((l, i) => {
-    let nilai = jumlahDiAkhir(l), skor;
-    if (isFinite(nilai) && nilai > 0) {
-      skor = KATA_TOTAL.test(l) && !KATA_SUB.test(l) ? 100 : KATA_SUB.test(l) ? 25 : KATA_BAYAR.test(l) ? 15 : 0;
-      if (KATA_BATAL.test(l)) skor -= 100;
-    } else if (/^(grand\s*total|total|sub\s*total|subtotal|jumlah)\s*:?\s*$/i.test(l) && i + 1 < baris.length) {
-      // label dan angka terpisah dua baris
-      nilai = jumlahDiAkhir(baris[i + 1]);
-      skor = /sub\s*total/i.test(l) ? 25 : 100;
-    } else return;
-    if (isFinite(nilai) && nilai > 0) kandidat.push({ nilai, skor });
-  });
-
-  let total = 0;
-  const valid = kandidat.filter(k => k.skor > 0).sort((a, b) => b.skor - a.skor || b.nilai - a.nilai);
-  if (valid.length) total = valid[0].nilai;
-  else {
-    const sisa = kandidat.filter(k => k.skor === 0).sort((a, b) => b.nilai - a.nilai);
-    if (sisa.length) total = sisa[0].nilai;
+// Mengumpulkan baris-baris item. Jumlah tiap item belum tentu langsung pasti: "2 x 30.000" bisa berarti 2 kali harga satuan
+// (jumlah 60.000) atau jumlah baris 30.000; keputusannya diambil kemudian setelah total belanja diketahui (selesaikanItemStruk).
+function kumpulkanItemStruk(baris) {
+  const RE_QTY_HARGA = /^(.+?)\s+(\d{1,3})\s*[xX×]\s*((?:Rp\.?\s*)?[\d.,]+)(?:\s+((?:Rp\.?\s*)?[\d.,]+))?\s*$/;
+  const RE_QTY_BARIS = /^(\d{1,3})\s*[xX×]\s*((?:Rp\.?\s*)?[\d.,]+)(?:\s+((?:Rp\.?\s*)?[\d.,]+))?\s*$/;
+  const RE_NAMA_JUMLAH = /^(.+?)\s+((?:Rp\.?\s*)?[-+]?[\d.,]+)\s*$/;
+  const RE_AKHIR_X = /^(.*?)\s+[xX×]\s*(\d{1,3})$/;
+  const bersihkanNama = s => s.replace(/^[\s#*.>|-]*\d{1,3}[.)]?\s+(?=[A-Za-z])/, '').replace(/\s{2,}/g, ' ').replace(/[\s|:-]+$/, '')
+    // Huruf "l" yang sebenarnya angka "1" di depan satuan ("lkg", "1lkg" untuk 1 kg) dikembalikan menjadi angka.
+    .replace(/(\d?)l(?=kg\b|ml\b|g\b|liter\b|ltr\b|pcs\b|gram\b)/gi, (m, angka) => angka || '1').trim();
+  const mentah = [];
+  const lewati = new Set();
+  const simpan = (nama, qty, harga, jumlah, pasti) => {
+    nama = bersihkanNama(nama);
+    if (!nama || (nama.match(/[A-Za-z]/g) || []).length < 3 || nama.length > 60 || RE_ITEM_DILARANG.test(nama)) return false;
+    qty = qty || 1;
+    const j = jumlah === null ? null : Math.abs(jumlah);
+    if (j !== null && !(j > 0)) return false;
+    mentah.push({ nama, qty, harga: Math.abs(harga), jumlah: j, pasti });
+    return true;
+  };
+  for (let i = 0; i < baris.length && mentah.length < 40; i++) {
+    if (lewati.has(i)) continue;
+    const l = tanpaWaktuTanggal(baris[i]);
+    if (!l || RE_EDC.test(l)) continue;
+    let m = l.match(RE_QTY_HARGA);
+    if (m) {
+      const qty = Number(m[2]), harga = parseAngka(m[3]);
+      if (isFinite(harga)) {
+        if (m[4]) {
+          if (simpan(m[1], qty, harga, parseAngka(m[4]), true)) continue;
+        } else if (RE_SATUAN.test(m[1])) {
+          if (simpan(m[1], qty, harga, harga, true)) continue;
+        } else if (simpan(m[1], qty, harga, null, false)) continue;
+      }
+    }
+    m = l.match(RE_NAMA_JUMLAH);
+    if (m) {
+      const jumlah = parseAngka(m[2]);
+      let nama = m[1], qty = 1;
+      const mx = nama.match(RE_AKHIR_X);
+      const mq = nama.match(/^(\d{1,3})\s*[xX×]\s+(.+)$/);
+      if (mx) { qty = Number(mx[2]); nama = mx[1]; } else if (mq) { qty = Number(mq[1]); nama = mq[2]; }
+      if (isFinite(jumlah) && simpan(nama, qty, Math.abs(jumlah) / qty, jumlah, true)) continue;
+    }
+    // Nama barang dan angkanya tercetak pada dua baris berurutan.
+    if (i + 1 < baris.length && l.length <= 40 && /[A-Za-z]{3,}/.test(l) && !isFinite(angkaDiAkhir(l)) && !RE_ITEM_DILARANG.test(l)) {
+      const mq = baris[i + 1].match(RE_QTY_BARIS);
+      if (mq) {
+        const qty = Number(mq[1]), harga = parseAngka(mq[2]);
+        if (isFinite(harga)) {
+          let jumlah = mq[3] ? parseAngka(mq[3]) : null;
+          let lompat = i + 1;
+          if (jumlah === null && i + 2 < baris.length && RE_HANYA_ANGKA.test(baris[i + 2])) { jumlah = parseAngka(baris[i + 2]); lompat = i + 2; }
+          if (simpan(l, qty, harga, jumlah, jumlah !== null)) { lewati.add(lompat); continue; }
+        }
+      } else if (RE_HANYA_ANGKA.test(baris[i + 1]) && !/^\d{10,}$/.test(baris[i + 1])) {
+        const jumlah = parseAngka(baris[i + 1]);
+        if (isFinite(jumlah) && simpan(l, 1, Math.abs(jumlah), jumlah, true)) { lewati.add(i + 1); continue; }
+      }
+    }
   }
+  return mentah;
+}
 
-  // tanggal: dd/mm/yyyy atau yyyy-mm-dd
-  let tanggal = '';
-  const polaTanggal = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g;
-  for (const m of teks.matchAll(polaTanggal)) {
-    const t = normalisasiTanggal(m[1] + '/' + m[2] + '/' + m[3]);
-    if (t && t >= '2000-01-01' && t <= toISODate(new Date())) { tanggal = t; break; }
+// Menentukan jumlah pasti tiap item. Bila "banyak x angka" hanya dicetak dengan satu angka, angka itu dianggap harga satuan
+// (cara cetak minimarket). Bila hasil penjumlahannya melebihi total belanja, angka itu ternyata jumlah baris (cara cetak kasir lain).
+function selesaikanItemStruk(mentah, total, komponen) {
+  const biaya = (komponen.pajak || 0) + (komponen.layanan || 0) + (komponen.pembulatan || 0) - (komponen.diskon || 0);
+  const jumlahDengan = satuan => mentah.reduce((s, it) => s + (it.pasti ? it.jumlah : satuan ? it.harga * it.qty : it.harga), 0) + biaya;
+  let satuan = true;
+  const target = total > 0 ? total : 0;
+  if (mentah.some(it => !it.pasti)) {
+    if (target) {
+      const dekat = v => Math.abs(v - target) <= Math.max(2, target * 0.002);
+      if (dekat(jumlahDengan(true))) satuan = true;
+      else if (dekat(jumlahDengan(false))) satuan = false;
+      else satuan = jumlahDengan(true) <= target + 2;
+    } else {
+      // Total tidak diketahui: pilih tafsir yang jumlahnya paling dekat dengan angka terbesar pada struk.
+      const terbesar = mentah.reduce((m, it) => Math.max(m, it.harga * it.qty), 0);
+      satuan = Math.abs(jumlahDengan(true) - biaya - terbesar) <= Math.abs(jumlahDengan(false) - biaya - terbesar);
+    }
   }
-
-  // merchant: baris pertama yang bukan tanggal/jam/nomor
-  let merchant = '';
-  for (const l of baris.slice(0, 5)) {
-    if (/(struk|nota|invoice|receipt|kasir|cashier|tgl|tanggal|date|time|no\.?\s*(struk|nota|trans)|transaksi|\d{1,2}:\d{2})/i.test(l)) continue;
-    if ((l.match(/[A-Za-z]/g) || []).length < 3) continue;
-    merchant = l.replace(/^(?:[a-z]{2,4}\s*[:.]\s*)/i, '').slice(0, 40);
-    break;
-  }
-  if (merchant && merchant === merchant.toUpperCase() && merchant.length > 3) {
-    merchant = merchant.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-  }
-
-  // item: baris "nama ... jumlah" di luar baris kata kunci
   const item = [];
-  const polaItem = /^(.{2,60}?)\s+(?:\d+\s*[xX×]\s*)?(?:Rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})*|\d+)\s*$/;
-  baris.forEach(l => {
-    if (item.length >= 10) return;
-    if (KATA_TOTAL.test(l) || KATA_BAYAR.test(l) || KATA_BATAL.test(l) || /(struk|nota|kasir|item|qty|diskon|terima kasih|thank you|alamat|telp|npwp|edc|mid|batch|trace|appv|card|saldo)/i.test(l)) return;
-    const m = l.match(polaItem);
-    if (m) item.push({ nama: m[1].replace(/\s{2,}/g, ' ').trim(), jumlah: parseAngka(m[2]) });
+  mentah.forEach(it => {
+    const jumlah = it.pasti ? it.jumlah : satuan ? it.harga * it.qty : it.harga;
+    if (!(jumlah > 0) || (target && jumlah > target + 2)) return;
+    const qty = it.qty || 1;
+    item.push({ nama: it.nama, qty, hargaSatuan: Math.round((jumlah / qty) * 100) / 100, jumlah: Math.round(jumlah * 100) / 100 });
+  });
+  return item;
+}
+
+// Membaca teks hasil OCR menjadi rincian struk: total, rincian biaya, pembayaran, tanggal, merchant, dan daftar item.
+function parseStruk(teks) {
+  const baris = String(teks || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).map(perbaikiAngkaBaris);
+  const teksBersih = baris.join('\n');
+  const jumlahDiAkhir = angkaDiAkhir;
+  const labelDari = l => l.replace(RE_UANG_AKHIR, '').replace(/\s*(?:Rp|IDR)\s*\.?\s*$/i, '').replace(/[\s:.\-]+$/, '').trim();
+
+  // 1) Kumpulkan setiap baris berangka beserta jenisnya.
+  const komponen = { subtotal: 0, diskon: 0, pajak: 0, layanan: 0, pembulatan: 0, tunai: 0, kembalian: 0 };
+  const kandidat = [];
+  const angkaLain = [];
+  const lewati = new Set();
+  baris.forEach((lAsli, i) => {
+    if (lewati.has(i)) return;
+    const l = tanpaWaktuTanggal(lAsli);
+    if (!l || RE_EDC.test(l)) return;
+    let nilai = jumlahDiAkhir(l), label = labelDari(l);
+    if (!isFinite(nilai)) {
+      // Keterangan dan angkanya tercetak pada dua baris.
+      if (!/^[^0-9]{2,40}$/.test(l) || i + 1 >= baris.length || !RE_HANYA_ANGKA.test(baris[i + 1])) return;
+      nilai = jumlahDiAkhir(baris[i + 1]);
+      label = l;
+      lewati.add(i + 1);
+    }
+    if (!isFinite(nilai)) return;
+    if (RE_HANYA_ANGKA.test(l)) return; // angka tanpa keterangan: milik baris di atasnya
+    const k = KATA_STRUK;
+    const kelas = k.jumlahItem.test(label) ? 'jumlahItem'
+      : k.kembalian.test(label) ? 'kembalian'
+      : k.totalUtama.test(label) ? 'totalUtama'
+      : k.tunai.test(label) ? 'tunai'
+      : k.subtotal.test(label) ? 'subtotal'
+      : k.diskon.test(label) ? 'diskon'
+      : k.pajak.test(label) ? 'pajak'
+      : k.layanan.test(label) ? 'layanan'
+      : k.pembulatan.test(label) ? 'pembulatan'
+      : k.totalBiasa.test(label) ? 'totalBiasa'
+      : k.totalLain.test(label) ? 'totalLain'
+      : k.jumlah.test(label) ? 'jumlah'
+      : '';
+    if (kelas === 'jumlahItem') return;
+    if (kelas === 'subtotal') komponen.subtotal = nilai;
+    else if (kelas === 'diskon') komponen.diskon += nilai;
+    else if (kelas === 'pajak') komponen.pajak += nilai;
+    else if (kelas === 'layanan') komponen.layanan += nilai;
+    else if (kelas === 'pembulatan') komponen.pembulatan = /\s-\s*[\d.,]+\s*$/.test(l) ? -nilai : nilai;
+    else if (kelas === 'tunai') komponen.tunai = nilai;
+    else if (kelas === 'kembalian') komponen.kembalian = nilai;
+    else {
+      const skor = kelas === 'totalUtama' ? 100 : kelas === 'totalBiasa' ? 90 : kelas === 'totalLain' ? 70 : kelas === 'jumlah' ? 60 : 0;
+      kandidat.push({ nilai, skor, indeks: i });
+      if (!skor) angkaLain.push(nilai);
+    }
   });
 
-  const kategori = tebakKategori(teks, merchant);
-  return { total, tanggal, merchant, item, kategori };
+  // 2) Calon total diberi nilai menurut keterangannya, lalu diperiksa apakah cocok dengan hitungan lain pada struk.
+  const mentah = kumpulkanItemStruk(baris);
+  const jumlahMentah = satuan => mentah.reduce((s, it) => s + (it.pasti ? it.jumlah : satuan ? it.harga * it.qty : it.harga), 0);
+  const biaya = komponen.pajak + komponen.layanan + komponen.pembulatan - komponen.diskon;
+  const harapan = [];
+  if (komponen.subtotal > 0) harapan.push(komponen.subtotal + biaya);
+  if (komponen.tunai > 0 && komponen.kembalian > 0) harapan.push(komponen.tunai - komponen.kembalian);
+  if (mentah.length) harapan.push(jumlahMentah(true) + biaya, jumlahMentah(false) + biaya);
+  const cocok = v => harapan.some(x => Math.abs(x - v) <= Math.max(2, v * 0.002));
+  const daftarKomponen = [komponen.subtotal, komponen.diskon, komponen.pajak, komponen.layanan, komponen.tunai, komponen.kembalian].filter(x => x > 0);
+  kandidat.forEach(k => {
+    if (cocok(k.nilai)) k.skor += 25;
+    // Angka yang sama dengan subtotal, pajak, uang yang diserahkan, atau kembalian hampir pasti bukan total, kecuali keterangannya memang total.
+    else if (k.skor < 90 && daftarKomponen.some(c => Math.abs(c - k.nilai) <= 2)) k.skor -= 60;
+  });
+  kandidat.sort((a, b) => b.skor - a.skor || b.indeks - a.indeks);
+  let total = kandidat.length && kandidat[0].skor > 0 ? kandidat[0].nilai : 0;
+  if (total && komponen.subtotal > 0 && total < komponen.subtotal - komponen.diskon - 2 && harapan.length) total = harapan[0];
+  if (!total) {
+    if (komponen.subtotal > 0) total = komponen.subtotal + biaya;
+    else if (komponen.tunai > 0 && komponen.kembalian > 0) total = komponen.tunai - komponen.kembalian;
+    else if (mentah.length) {
+      // Tanpa keterangan total: jumlah item dipakai bila angka terbesar pada struk cocok dengan salah satu tafsir "banyak x harga".
+      const terbesar = angkaLain.length ? Math.max.apply(null, angkaLain) : 0;
+      const a = jumlahMentah(true) + biaya, b = jumlahMentah(false) + biaya;
+      total = terbesar && Math.abs(a - terbesar) <= Math.max(2, terbesar * 0.002) ? a : terbesar && Math.abs(b - terbesar) <= Math.max(2, terbesar * 0.002) ? b : 0;
+    }
+    if (!total && angkaLain.length) total = Math.max.apply(null, angkaLain);
+  }
+
+  // 3) Tanggal dan jam: hanya tanggal yang masuk akal (tidak di masa depan).
+  let tanggal = '', jam = '';
+  const besok = toISODate(new Date(Date.now() + 864e5));
+  const semua = baris.join('\n');
+  for (const m of semua.matchAll(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g)) {
+    const t = normalisasiTanggal(m[1] + '/' + m[2] + '/' + m[3]);
+    if (t && t >= '2015-01-01' && t <= besok) { tanggal = t; break; }
+  }
+  if (!tanggal) {
+    const namaBulan = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+    const m = semua.match(/\b(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+(\d{2,4})\b/i);
+    if (m) {
+      const t = normalisasiTanggal(m[1] + '/' + namaBulan[m[2].toLowerCase()] + '/' + m[3]);
+      if (t && t >= '2015-01-01' && t <= besok) tanggal = t;
+    }
+  }
+  const mj = semua.match(RE_JAM);
+  if (mj) jam = pad2(Number(mj[1])) + ':' + mj[2];
+
+  // 4) Merchant: baris paling atas yang berupa nama, bukan keterangan (tanggal, nomor struk, alamat, dan sebagainya).
+  const RE_INFO = /^(struk|nota|invoice|receipt|kwitansi|bukti|alamat|address|telp|tel|telepon|phone|fax|npwp|pkp|edc|mid|tid|merchant|nama|name|no|nomor|tgl|tanggal|date|time|jam|waktu|kasir|cashier|server|waiter|operator|shift|outlet|store|shop|terminal|ref|approval|trace|batch|appv|card|bank|issuer|payment|pembayaran|member|pelanggan|customer|saldo|balance|poin|point|item|qty|diskon|disc|total|subtotal|sub|bayar|tunai|kembali|pajak|ppn|tax|service|layanan|dpp|harga|jumlah|rp|idr)\b/i;
+  let merchant = '', alamat = '';
+  baris.slice(0, 8).forEach((l, i) => {
+    const bersih = l.replace(/^[^A-Za-z]+/, '').replace(/[*#_=~\-]+$/, '').trim();
+    if (!bersih || /\d{1,2}:\d{2}/.test(l) || RE_TANGGAL.test(l)) return;
+    if (!alamat && /^(jl\.?|jalan|blok|komplek|kawasan|address|alamat)\b/i.test(bersih)) {
+      alamat = bersih.replace(/^(address|alamat)\s*[:.]\s*/i, '').split(/\s+telp|\s+telepon|\s+phone|,\s*telp/i)[0].replace(/[,.\s]+$/, '').slice(0, 80);
+      return;
+    }
+    if (merchant || i > 5) return;
+    if (RE_INFO.test(bersih) || /^[a-z]{2,10}\s*[:.]/i.test(bersih) || /^[a-z]{2,10}\s*[:.]/i.test(l)) return;
+    if ((bersih.match(/[A-Za-z]/g) || []).length < 3) return;
+    // Angka yang tertukar dengan huruf pada nama toko dikembalikan ("TOK0" menjadi "TOKO"); angka yang berdiri sendiri dibiarkan.
+    merchant = bersih.replace(/^(merchant|toko|store|nama|name)\s*[:.]\s*/i, '').replace(/\s+\d{2,3}\.\d{3}(\.\d{2,3})?$/, '')
+      .replace(/([A-Za-z])([0158])(?=[A-Za-z]|\s|$)/g, (m, a, d) => a + ({ 0: 'O', 1: 'I', 5: 'S', 8: 'B' })[d]).slice(0, 40).trim();
+  });
+  // Nama yang tercetak seluruhnya dengan huruf besar ditampilkan sebagai nama biasa ("ALFAMART" menjadi "Alfamart").
+  const hurufBesar = s => (s && s === s.toUpperCase() && s.length > 3 ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : s);
+  merchant = hurufBesar(merchant);
+  alamat = hurufBesar(alamat);
+
+  // 5) Nomor struk dan nama kasir.
+  let nomorStruk = '', kasir = '';
+  for (const l of baris) {
+    if (!nomorStruk) {
+      const m = l.match(/(?:no\.?\s*(?:struk|nota|receipt|invoice|kwitansi|trans(?:aksi)?)|nomor\s*(?:struk|nota)|struk\s*no|nota\s*no|receipt\s*(?:no|number)|invoice\s*(?:no|number|id)|(?:transaction|transaksi)\s*(?:id|no)|\bref(?:erence)?\s*(?:no|number)?)\s*[:#.]?\s*([A-Za-z0-9][A-Za-z0-9\-\/.]{2,30})/i);
+      if (m) nomorStruk = m[1];
+    }
+    if (!kasir) {
+      const m = l.match(/\b(kasir|cashier|server|waiter|waitress|operator|petugas)\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9 .\-]{0,20})/i);
+      if (m) kasir = m[2].replace(/[.\s]+$/, '').trim();
+    }
+  }
+
+  const hasil = {
+    total, subtotal: komponen.subtotal, diskon: komponen.diskon, pajak: komponen.pajak, layanan: komponen.layanan, pembulatan: komponen.pembulatan,
+    tunai: komponen.tunai, kembalian: komponen.kembalian, tanggal, jam, merchant, alamat, nomorStruk, kasir,
+    item: selesaikanItemStruk(mentah, total, komponen)
+  };
+  return rapikanHasilStruk(hasil, teksBersih);
+}
+
+// Isi yang bergantung pada isi lainnya: metode pembayaran, saran rekening, dan tanda tarik tunai.
+function rapikanHasilStruk(h, teks) {
+  const t = String(teks === undefined ? '' : teks);
+  h.metodeBayar = h.metodeBayar || metodePembayaran(t, h);
+  h.kategori = h.kategori || tebakKategori(t, h.merchant);
+  h.saranRekening = saranRekeningOcr(h);
+  // Struk tarik tunai (ATM atau kasir) bukan pengeluaran: catat sebagai Pindah Saldo dari rekening bank ke tunai.
+  const kataTarik = /tarik\s*tunai|cash\s*out|penarikan|withdraw/i.test(t);
+  // Struk yang menyebut ATM pasti penarikan tunai; barisnya (nomor kartu, rekening) yang tertukar menjadi item dibuang.
+  const lewatAtm = kataTarik && /\batm\b/i.test(t);
+  if (lewatAtm) h.item = [];
+  h.tarikTunai = kataTarik && (lewatAtm || !h.item.length);
+  const nonTunai = daftarRekening('nontunai'), tunai = daftarRekening('tunai');
+  h.pindahDari = nonTunai.find(n => /bank|atm/i.test(n)) || nonTunai[0] || '';
+  h.pindahKe = tunai[0] || '';
+  if (h.tarikTunai) h.saranRekening = '';
+  h.item = (h.item || []).filter(it => it.jumlah > 0 && (!h.total || it.jumlah <= h.total + 2)).slice(0, 40);
+  ['total', 'subtotal', 'diskon', 'pajak', 'layanan', 'pembulatan', 'tunai', 'kembalian'].forEach(kunci => {
+    const v = Number(h[kunci]);
+    h[kunci] = isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  });
+  return h;
+}
+
+// Metode pembayaran menurut kata yang tercetak, dari yang paling khusus: nama dompet digital, QRIS, kartu, transfer, lalu tunai.
+function metodePembayaran(teks, h) {
+  const t = String(teks || '').toLowerCase();
+  const dompet = [['gopay|go\s*pay', 'GoPay'], ['shopee\s*pay|shopeepay', 'ShopeePay'], ['\bovo\b', 'OVO'], ['link\s?aja', 'LinkAja'], ['\bsakuku\b', 'Sakuku'], ['isaku|is\s*aku', 'Isaku'], ['astra\s*pay', 'AstraPay'], ['\bdana\b', 'DANA'], ['e-?wallet|e-?money|dompet\s*digital', 'E-Wallet']];
+  for (const [re, nama] of dompet) if (new RegExp(re).test(t)) return nama;
+  if (/qris|qr\s*-?\s*is|qr\s*code|scan\s*qr/.test(t)) return 'QRIS';
+  if (/debit|kredit|credit|\bcard\b|visa|master\s*card|mastercard|\bjcb\b|\bchip\b|\bemv\b|appv|approval|trace|batch|\bmid\b|\btid\b|\bedc\b/.test(t)) {
+    const debit = /debit/.test(t), kredit = /kredit|credit/.test(t);
+    return debit && kredit ? 'Kartu debit/kredit' : debit ? 'Kartu debit' : kredit ? 'Kartu kredit' : 'Kartu';
+  }
+  if (/transfer|m-?banking|mobile\s*banking|virtual\s*account|\bva\b|internet\s*banking|briva/.test(t)) return 'Transfer bank';
+  if ((h && h.tunai > 0) || /\btunai\b|\bcash\b/.test(t)) return 'Tunai';
+  return '';
+}
+
+// Rekening yang paling mungkin dipakai untuk pembayaran itu, menurut daftar rekening pada Pengaturan.
+function saranRekeningOcr(h) {
+  const semua = semuaRekening();
+  if (!semua.length || !h) return '';
+  const cari = re => semua.find(n => new RegExp(re, 'i').test(n)) || '';
+  const nonTunai = daftarRekening('nontunai'), tunai = daftarRekening('tunai');
+  const bank = () => cari('bank|rek(ening)?|tabungan|atm') || (nonTunai.includes(S.rekeningTerakhir) ? S.rekeningTerakhir : '') || nonTunai[0] || '';
+  const m = String(h.metodeBayar || '').toLowerCase();
+  const dompet = [['gopay', 'gopay|go\\s*pay'], ['shopeepay', 'shopee'], ['ovo', '\\bovo'], ['linkaja', 'link'], ['sakuku', 'sakuku'], ['isaku', 'isaku|is\\s*aku'], ['astrapay', 'astra'], ['dana', '\\bdana'], ['e-wallet', 'e-?wallet|dompet|wallet']];
+  for (const [kunci, re] of dompet) if (m.includes(kunci)) return cari(re) || cari('e-?wallet|dompet|wallet') || nonTunai[0] || '';
+  if (/qris|kartu|transfer|debit|kredit/.test(m)) return bank();
+  if (/tunai/.test(m)) return tunai[0] || '';
+  return '';
+}
+
+// Dua tahap pembacaan menghasilkan dua teks; yang lebih lengkap dijadikan pokok dan bagian yang kurang dilengkapi dari teks lainnya.
+function skorHasilStruk(h) {
+  return (h.total > 0 ? 5 : 0) + (h.tanggal ? 1 : 0) + (h.merchant ? 1 : 0) + Math.min(h.item.length, 8) * 0.5 +
+    (h.subtotal > 0 ? 0.5 : 0) + (h.metodeBayar ? 0.5 : 0) + (isFinite(h.percaya) ? h.percaya / 40 : 0);
+}
+function gabungHasilOcr(a, b) {
+  if (!a || !String(a.teks || '').trim()) return b || a;
+  if (!b || !String(b.teks || '').trim()) return a;
+  const [utama, lain] = skorHasilStruk(a) >= skorHasilStruk(b) ? [a, b] : [b, a];
+  const g = Object.assign({}, utama, { teks: utama.teks + '\n\n--- Tahap kedua (gambar hitam-putih) ---\n' + lain.teks, percaya: Math.max(a.percaya || 0, b.percaya || 0) });
+  ['total', 'tanggal', 'jam', 'merchant', 'alamat', 'nomorStruk', 'kasir', 'subtotal', 'diskon', 'pajak', 'layanan', 'pembulatan', 'tunai', 'kembalian', 'metodeBayar'].forEach(kunci => { if (!g[kunci] && lain[kunci]) g[kunci] = lain[kunci]; });
+  const jumlahItem = daftar => daftar.reduce((s, it) => s + it.jumlah, 0);
+  if (!utama.item.length) g.item = lain.item;
+  else if (lain.item.length && g.total > 0 && Math.abs(jumlahItem(lain.item) - g.total) < Math.abs(jumlahItem(utama.item) - g.total) * 0.5) g.item = lain.item;
+  return rapikanHasilStruk(g, g.teks);
 }
 
 let ocrGambarURL = null;
@@ -2064,10 +2823,55 @@ function setOcrStatus(pesan, persen) {
   if (persen !== undefined) $('#ocr-bar').style.width = Math.round(persen * 100) + '%';
 }
 
+// Menampilkan hasil pembacaan pada panel OCR. Baris yang tidak terbaca disembunyikan supaya yang tampil benar-benar ada isinya.
+function tampilkanHasilOcr(h) {
+  const uang = v => (v > 0 ? fmtUang(v) : '');
+  const baris = (idNilai, idBaris, ada, teks) => {
+    document.getElementById(idBaris).classList.toggle('hidden', !ada);
+    document.getElementById(idNilai).textContent = ada ? teks : '';
+  };
+  $('#ocr-total').textContent = h.total ? fmtUang(h.total) : 'Tidak terdeteksi';
+  $('#ocr-total').className = h.total ? '' : 'neg';
+  baris('ocr-subtotal', 'ocr-row-subtotal', h.subtotal > 0, uang(h.subtotal));
+  baris('ocr-diskon', 'ocr-row-diskon', h.diskon > 0, '− ' + uang(h.diskon));
+  const rincianBiaya = [h.pajak > 0 ? 'pajak ' + fmtUang(h.pajak) : '', h.layanan > 0 ? 'layanan ' + fmtUang(h.layanan) : '', h.pembulatan ? 'pembulatan ' + (h.pembulatan > 0 ? '+' : '−') + fmtUang(Math.abs(h.pembulatan)) : ''].filter(Boolean);
+  baris('ocr-pajak', 'ocr-row-pajak', rincianBiaya.length > 0, rincianBiaya.join(' · '));
+  baris('ocr-tunai', 'ocr-row-bayar', h.tunai > 0, uang(h.tunai));
+  baris('ocr-kembalian', 'ocr-row-kembalian', h.kembalian > 0, uang(h.kembalian));
+  baris('ocr-metode', 'ocr-row-metode', !!h.metodeBayar, h.metodeBayar);
+  baris('ocr-tanggal', 'ocr-row-tanggal', !!(h.tanggal || h.jam), (h.tanggal ? fmtTanggal(h.tanggal) : 'Tanggal tidak terbaca') + (h.jam ? ' · ' + h.jam : ''));
+  baris('ocr-merchant', 'ocr-row-merchant', !!h.merchant, h.merchant);
+  baris('ocr-alamat', 'ocr-row-alamat', !!h.alamat, h.alamat);
+  baris('ocr-nomor', 'ocr-row-nomor', !!h.nomorStruk, h.nomorStruk);
+  baris('ocr-kasir', 'ocr-row-kasir', !!h.kasir, h.kasir);
+  $('#ocr-kategori').textContent = h.kategori;
+  $('#ocr-rekening').textContent = h.saranRekening ? labelRekening(h.saranRekening) : '—';
+  $('#ocr-jumlah-item').textContent = String(h.item.length);
+  $('#ocr-items').innerHTML = h.item.length
+    ? h.item.map(it => '<tr><td>' + esc(it.nama) + '</td><td class="num">' + esc(String(it.qty)) + '</td><td class="num">' + fmtUang(it.hargaSatuan) + '</td><td class="num">' + fmtUang(it.jumlah) + '</td></tr>').join('')
+    : '<tr><td colspan="4" class="muted">Tidak ada item yang terbaca.</td></tr>';
+  $('#ocr-text').textContent = String(h.teks || '').trim();
+  // Keterangan mutu: kepercayaan mesin OCR ditambah kelengkapan hasil, supaya pengguna tahu kapan angka perlu diperiksa lebih teliti.
+  const percaya = Math.round(h.percaya || 0);
+  const elMutu = $('#ocr-quality');
+  let mutu;
+  if (!h.total) mutu = 'Mutu bacaan rendah (kepercayaan ' + percaya + '%): total belum terbaca. Foto ulang lebih dekat, tegak, dan dengan cahaya yang merata.';
+  else if (percaya >= 85 && h.tanggal && h.item.length >= 3) mutu = 'Mutu bacaan baik (kepercayaan ' + percaya + '%). Tetap periksa angka sebelum menyimpan.';
+  else if (percaya >= 60) mutu = 'Mutu bacaan cukup (kepercayaan ' + percaya + '%). Periksa kembali total, tanggal, dan daftar item.';
+  else mutu = 'Mutu bacaan rendah (kepercayaan ' + percaya + '%). Periksa setiap angka; bila banyak yang salah, foto ulang lebih dekat dan dengan cahaya yang merata.';
+  elMutu.textContent = mutu;
+  elMutu.classList.toggle('rendah', !h.total || percaya < 60);
+  const saran = $('#ocr-saran-pindah');
+  saran.classList.toggle('hidden', !h.tarikTunai);
+  if (h.tarikTunai) $('#ocr-saran-teks').textContent = 'Struk ini tampaknya tarik tunai, bukan belanja, sehingga tepat dicatat sebagai Pindah Saldo dari ' + labelRekening(h.pindahDari || 'BCA', 'BRI') + ' ke ' + labelRekening(h.pindahKe || 'Tunai') + ' (bukan pengeluaran).';
+  ocrStep('ocr-step-hasil');
+}
+
 async function prosesStruk(file) {
   if (!file || !/^image\//.test(file.type)) return toast('Berkas yang dipilih bukan gambar.', true);
   if (ocrSibuk) return;
   ocrSibuk = true;
+  let worker = null;
   try {
     if (ocrGambarURL) URL.revokeObjectURL(ocrGambarURL);
     ocrGambarURL = URL.createObjectURL(file);
@@ -2076,50 +2880,89 @@ async function prosesStruk(file) {
     await img.decode();
     $('#ocr-preview').src = ocrGambarURL;
     ocrStep('ocr-step-proses');
-    setOcrStatus('Menyiapkan mesin OCR…', 0.02);
+    setOcrStatus('Menyiapkan gambar…', 0.02);
 
-    const Tesseract = await muatTesseract();
-    setOcrStatus('Memuat mesin OCR…', 0.1);
-    const worker = await Tesseract.createWorker(['eng', 'ind'], 1, {
-      logger: m => {
-        const label = { 'loading tesseract core': 'Memuat mesin OCR', 'initializing tesseract': 'Menyiapkan mesin OCR', 'loading language traineddata': 'Memuat kamus bahasa', 'initializing api': 'Menyiapkan mesin OCR', 'recognizing text': 'Membaca teks struk' };
-        if (m.status && label[m.status]) setOcrStatus(label[m.status] + '…', 0.1 + (m.progress || 0) * 0.85);
-      }
-    });
-    let teks = '';
-    try {
-      const hasil = await worker.recognize(praprosesGambar(img));
-      teks = (hasil && hasil.data && hasil.data.text) || '';
-    } finally {
-      await worker.terminate();
+    // Mesin OCR dimuat lebih dahulu (unduhan berjalan di latar belakang) sementara gambar dibersihkan.
+    let tahap = 1;
+    const label = { 'loading tesseract core': 'Memuat mesin OCR', 'initializing tesseract': 'Menyiapkan mesin OCR', 'loading language traineddata': 'Memuat kamus bahasa', 'initializing api': 'Menyiapkan mesin OCR' };
+    const siapkanWorker = (async () => {
+      const Tesseract = await muatTesseract();
+      setOcrStatus('Memuat mesin OCR…', 0.08);
+      return Tesseract.createWorker(['eng', 'ind'], 1, {
+        logger: m => {
+          if (!m.status) return;
+          if (m.status === 'recognizing text') setOcrStatus('Membaca teks struk (tahap ' + tahap + ' dari 2)…', (tahap === 1 ? 0.45 : 0.72) + (m.progress || 0) * 0.25);
+          else if (label[m.status]) setOcrStatus(label[m.status] + '…', 0.08 + (m.progress || 0) * 0.34);
+        }
+      });
+    })();
+    siapkanWorker.then(w => { worker = w; }, () => {});
+    const olahan = praprosesGambar(img);
+    worker = await siapkanWorker;
+
+    const baca = async (gambar, mode) => {
+      // Mode 4: satu kolom teks dengan ukuran berbeda-beda (paling cocok untuk struk). Mode 6: satu blok teks seragam.
+      try { await worker.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: '1', user_defined_dpi: '300' }); } catch (e) { /* parameter tidak didukung: pakai pengaturan bawaan */ }
+      const hasil = await worker.recognize(gambar);
+      const d = (hasil && hasil.data) || {};
+      return { teks: String(d.text || ''), percaya: Number(d.confidence) || 0 };
+    };
+    tahap = 1;
+    const r1 = await baca(olahan ? olahan.cv : img, '4');
+    const h1 = parseStruk(r1.teks);
+    h1.percaya = r1.percaya;
+    h1.teks = r1.teks;
+    let hasil = h1;
+    // Tahap kedua membaca versi hitam-putih dengan cara yang berbeda; dilakukan bila tahap pertama belum lengkap.
+    const kuat = h1.total > 0 && !!h1.tanggal && h1.item.length >= 3 && r1.percaya >= 85 && r1.teks.trim().split('\n').length >= 8;
+    if (!kuat) {
+      tahap = 2;
+      let r2 = null;
+      try { r2 = await baca(olahan ? olahan.biner : img, '6'); } catch (e) { r2 = null; }
+      if (r2 && r2.teks.trim()) hasil = gabungHasilOcr(h1, Object.assign(parseStruk(r2.teks), { percaya: r2.percaya, teks: r2.teks }));
     }
-    if (!teks.trim()) throw new Error('Tidak ada teks yang terbaca. Coba foto ulang struk dengan pencahayaan yang lebih terang dan posisi tegak.');
-
-    const hasilParse = parseStruk(teks);
-    state.hasilOcr = hasilParse;
-    $('#ocr-total').textContent = hasilParse.total ? fmtUang(hasilParse.total) : 'Tidak terdeteksi';
-    $('#ocr-total').className = hasilParse.total ? '' : 'neg';
-    $('#ocr-tanggal').textContent = hasilParse.tanggal ? fmtTanggal(hasilParse.tanggal) : 'Tidak terdeteksi';
-    $('#ocr-merchant').textContent = hasilParse.merchant || 'Tidak terdeteksi';
-    $('#ocr-kategori').textContent = hasilParse.kategori;
-    $('#ocr-items').innerHTML = hasilParse.item.map(it => '<li>' + esc(it.nama) + ' — ' + fmtUang(it.jumlah) + '</li>').join('') || '<li class="muted">Tidak ada item yang terdeteksi.</li>';
-    $('#ocr-text').textContent = teks.trim();
-    ocrStep('ocr-step-hasil');
-    if (!hasilParse.total) toast('Total belum terdeteksi. Isi jumlah secara manual setelah menekan "Gunakan Hasil Ini".', true);
+    if (!String(hasil.teks || '').trim() && !hasil.total && !hasil.item.length) throw new Error('Tidak ada teks yang terbaca. Coba foto ulang struk dengan pencahayaan yang lebih terang dan posisi tegak.');
+    hasil.sudut = olahan ? olahan.sudut : 0;
+    state.hasilOcr = hasil;
+    tampilkanHasilOcr(hasil);
+    if (!hasil.total) toast('Total belum terdeteksi. Isi jumlah secara manual setelah menekan "Gunakan Hasil Ini".', true);
   } catch (err) {
     $('#ocr-error').textContent = 'OCR gagal: ' + (err && err.message ? err.message : 'kesalahan tidak dikenal') + '. Pastikan koneksi internet aktif saat pemakaian pertama.';
     ocrStep('ocr-step-gagal');
   } finally {
     ocrSibuk = false;
+    if (worker && worker.terminate) { try { await worker.terminate(); } catch (e) { /* mesin sudah ditutup */ } }
   }
+}
+
+// Keterangan singkat untuk form transaksi: nama merchant, jumlah item beserta contohnya, metode pembayaran, dan pajak.
+function catatanOcr(h) {
+  // Struk tarik tunai dipakai pada form Pindah Saldo, yang tidak memiliki kolom metode pembayaran: catatannya menyebut penarikan.
+  if (h.tarikTunai) return 'Tarik tunai' + (!h.merchant ? '' : /\batm\b/i.test(h.merchant) ? ' ' + h.merchant : ' di ATM ' + h.merchant);
+  return [
+    h.merchant,
+    h.item.length ? h.item.length + ' item: ' + h.item.slice(0, 3).map(i => i.nama).join(', ') + (h.item.length > 3 ? '…' : '') : '',
+    h.metodeBayar,
+    h.pajak || h.layanan ? 'pajak/layanan ' + fmtUang(h.pajak + h.layanan) : ''
+  ].filter(Boolean).join(' • ');
 }
 
 function pakaiHasilOcr() {
   const h = state.hasilOcr;
   if (!h) return;
-  const catatan = [h.merchant, h.item.length ? h.item.length + ' item: ' + h.item.slice(0, 3).map(i => i.nama).join(', ') + (h.item.length > 3 ? '…' : '') : ''].filter(Boolean).join(' • ');
   tutupModal('modal-ocr');
-  bukaFormTx(null, { jenis: 'keluar', jumlah: h.total || 0, tanggal: h.tanggal || toISODate(new Date()), kategori: h.kategori, catatan, sumber: 'ocr' });
+  bukaFormTx(null, {
+    jenis: 'keluar', jumlah: h.total || 0, tanggal: h.tanggal || toISODate(new Date()), kategori: h.kategori,
+    catatan: catatanOcr(h), sumber: 'ocr', rekening: h.saranRekening || ''
+  });
+}
+
+// Struk tarik tunai langsung dibuka sebagai Pindah Saldo: uang berpindah dari rekening bank ke tunai tanpa dihitung sebagai pengeluaran.
+function pakaiOcrSebagaiPindah() {
+  const h = state.hasilOcr;
+  if (!h) return;
+  tutupModal('modal-ocr');
+  bukaFormPindah(null, { jumlah: h.total || 0, tanggal: h.tanggal || toISODate(new Date()), catatan: catatanOcr(h) || 'Tarik tunai', rekening: h.pindahDari, rekeningTujuan: h.pindahKe });
 }
 
 // ===================== BAGIAN 5: SINKRONISASI GOOGLE SHEETS, EKSPOR & IMPOR =====================
@@ -2163,11 +3006,14 @@ async function permintaanSheet(payload) {
 const barisKeluar = t => Object.fromEntries(HEADERS.map(h => [h, t[h]]));
 
 // Membandingkan isi dua transaksi tanpa cap waktu: sama bila semua kolom isinya sama.
-const samaIsi = (a, b) => !!a && !!b && a.jenis === b.jenis && a.tanggal === b.tanggal && a.kategori === b.kategori && a.jumlah === b.jumlah && a.catatan === b.catatan && a.sumber === b.sumber && a.rekening === b.rekening && a.sumberUang === b.sumberUang;
+const samaIsi = (a, b) => !!a && !!b && a.jenis === b.jenis && a.tanggal === b.tanggal && a.kategori === b.kategori && a.jumlah === b.jumlah && a.catatan === b.catatan && a.sumber === b.sumber && a.rekening === b.rekening && a.sumberUang === b.sumberUang && (a.rekeningTujuan || '') === (b.rekeningTujuan || '');
 const idBaris = r => String((r && r.id) || '').trim();
 // Versi kode Apps Script pertama yang menyimpan rekening dan sumber uang (sekaligus memberi id kepada baris yang ditambahkan
-// langsung di spreadsheet dan menambahkan judul dua kolom baru pada lembar lama).
-const VERSI_SCRIPT_MIN = 3;
+// langsung di spreadsheet dan menambahkan judul kolom baru pada lembar lama).
+const VERSI_SCRIPT_REKENING = 3;
+// Versi kode Apps Script pertama yang juga menyimpan rekening tujuan pindah saldo (kolom L). Dengan kode yang lebih lama,
+// pindah saldo tidak dikirim ke spreadsheet dan tetap tersimpan di perangkat sampai kodenya diperbarui.
+const VERSI_SCRIPT_MIN = 4;
 
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
@@ -2182,16 +3028,22 @@ async function sinkronisasi(diam) {
     const bacaSheet = async () => {
       const hasil = await permintaanSheet(null);
       if (hasil.script) S.scriptVersion = hasil.script;
-      // Kode Apps Script versi lama belum menyimpan rekening dan sumber uang. Untuk baris yang sudah ada di aplikasi, nilai lokal
-      // keduanya tetap dipakai, sehingga pilihan pengguna tidak hilang hanya karena spreadsheet belum memiliki kolom itu.
-      const skripLama = S.scriptVersion < VERSI_SCRIPT_MIN;
+      // Kode Apps Script versi lama belum menyimpan rekening, sumber uang, dan rekening tujuan pindah saldo. Untuk baris yang sudah
+      // ada di aplikasi, nilai lokal kolom yang belum ada di spreadsheet tetap dipakai, sehingga pilihan pengguna tidak hilang.
+      const versi = S.scriptVersion || 1;
       return (hasil.rows || []).map(r => {
-        const l = skripLama ? lokalById.get(idBaris(r)) : null;
-        const tx = normalizeTx(r);
-        return { id: idBaris(r), tx: l && tx ? Object.assign({}, tx, { rekening: l.rekening, sumberUang: l.sumberUang }) : tx };
+        const l = versi < VERSI_SCRIPT_MIN ? lokalById.get(idBaris(r)) : null;
+        let tx = normalizeTx(r);
+        if (l && tx) {
+          tx = Object.assign({}, tx, { rekeningTujuan: l.rekeningTujuan });
+          if (versi < VERSI_SCRIPT_REKENING) Object.assign(tx, { rekening: l.rekening, sumberUang: l.sumberUang });
+        }
+        return { id: idBaris(r), tx };
       });
     };
     const jauh = await bacaSheet();
+    // Dengan kode Apps Script versi lama, pindah saldo tidak bisa disimpan di spreadsheet (kolom tujuannya belum ada).
+    const skripTanpaPindah = (S.scriptVersion || 1) < VERSI_SCRIPT_MIN;
     const idJauh = new Set(jauh.map(r => r.id));
     const gabungan = [];
     const kirim = new Set();
@@ -2228,7 +3080,7 @@ async function sinkronisasi(diam) {
     });
     const berubah = gabungan.length !== state.tx.length || gabungan.some((t, i) => t !== state.tx[i]);
     const dihapus = Object.keys(S.tombstones || {});
-    const barisKirim = gabungan.filter(t => kirim.has(t.id));
+    const barisKirim = gabungan.filter(t => kirim.has(t.id) && !(skripTanpaPindah && t.jenis === 'transfer'));
     // Hasil penggabungan langsung dipakai. Cap waktu sinkronisasi dicatat sekarang, setelah data dibaca dan sebelum pengiriman:
     // perubahan yang dilakukan pengguna selama pengiriman berlangsung mendapat waktu >= cap ini, sehingga tetap dianggap belum terkirim.
     const ts = now();
@@ -2259,8 +3111,8 @@ async function sinkronisasi(diam) {
   return sedangSinkron;
 }
 
-// Kode Apps Script versi lama tidak menyimpan rekening dan sumber uang, dan versi yang lebih lama lagi tidak memberi id
-// kepada baris yang ditambahkan langsung di spreadsheet, sehingga isi lembar tidak selalu muncul di aplikasi.
+// Kode Apps Script versi lama belum menyimpan rekening, sumber uang, dan rekening tujuan pindah saldo, dan versi yang lebih lama
+// lagi tidak memberi id kepada baris yang ditambahkan langsung di spreadsheet, sehingga isi lembar tidak selalu muncul di aplikasi.
 function tampilkanPeringatanSkrip() {
   const el = $('#peringatan-skrip');
   if (el) el.classList.toggle('hidden', !(S.sheetUrl && S.scriptVersion && S.scriptVersion < VERSI_SCRIPT_MIN));
@@ -2338,7 +3190,7 @@ async function simpanUrlSheet() {
   // Tampilkan bentuk baku di kolom agar pengguna melihat alamat yang sebenarnya dipakai.
   if (url) $('#sheet-url').value = url;
   S.sheetUrl = url;
-  if (!url) { S.lastSync = 0; S.tombstones = {}; saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke Google Sheets'); renderPengaturan(); return toast('Koneksi Google Sheets diputuskan'); }
+  if (!url) { S.lastSync = 0; S.tombstones = {}; saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets'); renderPengaturan(); return toast('Koneksi Google Sheets diputuskan'); }
   S.lastSync = 0;
   saveSettings();
   setStatusBarisSinkron('busy', 'Menguji koneksi…');
@@ -2347,8 +3199,8 @@ async function simpanUrlSheet() {
     S.scriptVersion = hasil.script || 1;
     setStatusBarisSinkron('ok', 'Koneksi berhasil · lembar berisi ' + (hasil.rows || []).length + ' baris');
     renderPengaturan();
-    toast('Terhubung ke Google Sheets. Sinkronisasi awal sedang berjalan.');
-    sinkronisasi(false);
+    toast('Terhubung ke SpreadSheets. Sinkronisasi awal sedang berjalan.');
+    sinkronisasi(false);  
   } catch (err) {
     setStatusBarisSinkron('err', 'Koneksi gagal: ' + err.message);
     toast('Koneksi gagal: ' + err.message, true);
@@ -2438,7 +3290,9 @@ function buatXlsxBanyak(lembar) {
 }
 function buatXlsx(baris, kolom, lebar, namaLembar) { return buatXlsxBanyak([{ nama: namaLembar, kolom, lebar, baris }]); }
 const barisEkspor = t => Object.fromEntries(HEADERS.map(h => [h, t[h]]));
-const LEBAR = [38, 9, 12, 24, 14, 48, 10, 16, 16, 20, 16];
+const LEBAR = [38, 9, 12, 24, 14, 48, 10, 16, 16, 20, 16, 20];
+// Nama berkas ekspor: "slug" nama aplikasi, tanpa spasi.
+const SLUG_APLIKASI = 'ranel-finance';
 // Daftar dari Pengaturan yang ikut di dalam cadangan JSON dan dipulihkan kembali ketika cadangan itu diimpor.
 const pengaturanCadangan = () => ({ theme: S.theme, sheetUrl: S.sheetUrl, kategoriCustom: S.kategoriCustom, rekening: rekeningSetelan(), sumberUang: daftarSumberSetelan() });
 function terapkanPengaturanCadangan(p) {
@@ -2454,20 +3308,22 @@ function terapkanPengaturanCadangan(p) {
 function eksporSemua(format) {
   if (!state.tx.length) return toast('Belum ada transaksi untuk diekspor.');
   const data = urutkanTransaksi(state.tx).map(barisEkspor);
-  if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), 'RanelFinance-transaksi.xlsx');
-  else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), 'RanelFinance-transaksi.csv');
-  else unduhBlob(new Blob([JSON.stringify({ aplikasi: 'RanelFinance', versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: pengaturanCadangan() }, null, 2)], { type: 'application/json' }), 'RanelFinance-cadangan.json');
+  if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), SLUG_APLIKASI + '-transaksi.xlsx');
+  else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), SLUG_APLIKASI + '-transaksi.csv');
+  else unduhBlob(new Blob([JSON.stringify({ aplikasi: NAMA_APLIKASI, versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: pengaturanCadangan() }, null, 2)], { type: 'application/json' }), SLUG_APLIKASI + '-cadangan.json');
   toast('Berkas ' + format.toUpperCase() + ' berhasil diunduh');
 }
 // Lembar Excel "Per Sumber Uang" / "Per Rekening": satu baris per nama dengan semua angka yang ditampilkan di laporan.
-// "tambahan" menambah kolom di depan untuk setiap baris (misalnya kelompok tunai/non-tunai).
-function barisExcelBagi(key, ambil, urutan, tambahan) {
-  const ctx = konteksBagi(key, ambil, urutan);
-  return ringkasPerNama(ctx.r.tx, ambil, urutan).map(o => {
+// "tambahan" menambah kolom di depan untuk setiap baris (misalnya kelompok tunai/non-tunai). "hitungPindah" benar pada lembar
+// per rekening: kolom pindahSaldoMasuk dan pindahSaldoKeluar terisi (per sumber uang keduanya nol, karena uang tidak berpindah tangan).
+function barisExcelBagi(key, ambil, urutan, tambahan, hitungPindah) {
+  const ctx = konteksBagi(key, ambil, urutan, hitungPindah);
+  return ringkasPerNama(ctx.r.tx, ambil, urutan, hitungPindah).map(o => {
     const sebelumnya = ctx.lalu.find(x => x.nama === o.nama);
     const s = ctx.saldo.find(x => x.nama === o.nama);
     return Object.assign(tambahan ? tambahan(o) : {}, {
       nama: o.nama, pemasukan: o.masuk, pengeluaran: o.keluar, selisih: o.selisih, jumlahTransaksi: o.jumlah,
+      pindahSaldoMasuk: o.pindahMasuk, pindahSaldoKeluar: o.pindahKeluar,
       porsiPengeluaran: ctx.r.keluar ? +(o.keluar / ctx.r.keluar * 100).toFixed(1) : 0,
       // Perubahan pengeluaran dibanding bulan lalu; kosong bila bulan lalu belum ada pengeluaran untuk nama itu.
       perubahanPengeluaran: sebelumnya && sebelumnya.keluar ? +((o.keluar - sebelumnya.keluar) / sebelumnya.keluar * 100).toFixed(1) : '',
@@ -2479,20 +3335,28 @@ function eksporLaporan(format) {
   const key = state.reportMonth;
   const r = ringkasanBulan(key);
   if (!r.tx.length) return toast('Tidak ada transaksi pada ' + fmtBulanPanjang(key) + '.');
-  const kolom = ['tanggal', 'jenis', 'kategori', 'catatan', 'rekening', 'sumberUang', 'jumlah'];
-  const data = urutkanTransaksi(r.tx).map(t => ({ tanggal: t.tanggal, jenis: TEKS[t.jenis], kategori: t.kategori, catatan: t.catatan, rekening: t.rekening, sumberUang: namaSumber(t), jumlah: t.jenis === 'masuk' ? t.jumlah : -t.jumlah }));
+  // Pindah saldo dicatat pada kolom "pindahSaldo" (tanpa tanda) dan kolom "jumlah"nya dikosongkan, supaya penjumlahan kolom "jumlah"
+  // tetap menghasilkan pemasukan dikurangi pengeluaran.
+  const kolom = ['tanggal', 'jenis', 'kategori', 'catatan', 'rekening', 'rekeningTujuan', 'sumberUang', 'jumlah', 'pindahSaldo'];
+  const data = urutkanTransaksi(r.tx).map(t => ({
+    tanggal: t.tanggal, jenis: TEKS[t.jenis], kategori: t.kategori, catatan: t.catatan, rekening: t.rekening, rekeningTujuan: t.rekeningTujuan, sumberUang: namaSumber(t),
+    jumlah: t.jenis === 'transfer' ? '' : t.jenis === 'masuk' ? t.jumlah : -t.jumlah,
+    pindahSaldo: t.jenis === 'transfer' ? t.jumlah : ''
+  }));
+  const pindah = urutkanTransaksi(r.tx.filter(t => t.jenis === 'transfer')).map(t => ({ tanggal: t.tanggal, catatan: t.catatan, rekeningAsal: t.rekening, rekeningTujuan: t.rekeningTujuan, sumberUang: namaSumber(t), jumlah: t.jumlah }));
   const nama = 'laporan-keuangan-' + key + '.' + format;
   if (format === 'xlsx') {
-    const kolomBagi = ['nama', 'pemasukan', 'pengeluaran', 'selisih', 'jumlahTransaksi', 'porsiPengeluaran', 'perubahanPengeluaran', 'saldoSdBulanIni'];
-    const lebarBagi = [24, 14, 14, 14, 12, 14, 16, 18];
+    const kolomBagi = ['nama', 'pemasukan', 'pengeluaran', 'selisih', 'jumlahTransaksi', 'pindahSaldoMasuk', 'pindahSaldoKeluar', 'porsiPengeluaran', 'perubahanPengeluaran', 'saldoSdBulanIni'];
+    const lebarBagi = [24, 14, 14, 14, 12, 16, 16, 14, 16, 18];
     const kategori = ['keluar', 'masuk'].reduce((a, jenis) => a.concat(perKategori(r.tx.filter(t => t.jenis === jenis)).map(k => ({
       jenis: TEKS[jenis], kategori: k.nama, jumlah: k.jumlah, porsi: jumlahkan(r.tx, jenis) ? +(k.jumlah / jumlahkan(r.tx, jenis) * 100).toFixed(1) : 0
     }))), []);
     unduhBlob(buatXlsxBanyak([
-      { nama: 'Rincian', kolom, lebar: [12, 14, 24, 48, 20, 16, 14], baris: data },
+      { nama: 'Rincian', kolom, lebar: [12, 14, 24, 48, 20, 20, 16, 14, 14], baris: data },
       { nama: 'Per Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
-      { nama: 'Per Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] })) },
-      { nama: 'Per Kategori', kolom: ['jenis', 'kategori', 'jumlah', 'porsi'], lebar: [14, 24, 14, 10], baris: kategori }
+      { nama: 'Per Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] }), true) },
+      { nama: 'Per Kategori', kolom: ['jenis', 'kategori', 'jumlah', 'porsi'], lebar: [14, 24, 14, 10], baris: kategori },
+      { nama: 'Pindah Saldo', kolom: ['tanggal', 'catatan', 'rekeningAsal', 'rekeningTujuan', 'sumberUang', 'jumlah'], lebar: [12, 40, 20, 20, 16, 14], baris: pindah }
     ]), nama);
   }
   else unduhBlob(new Blob([keCSV(data, kolom)], { type: 'text/csv;charset=utf-8' }), nama);
@@ -2514,7 +3378,7 @@ function parseCSV(teks) {
   if (isi || kolom.length) { kolom.push(isi); baris.push(kolom); }
   return baris.filter(b => b.some(v => String(v).trim() !== ''));
 }
-const ALIAS_KOLOM = { id: ['id'], jenis: ['jenis', 'tipe', 'type', 'status'], tanggal: ['tanggal', 'date', 'tgl'], kategori: ['kategori', 'category'], jumlah: ['jumlah', 'amount', 'nominal', 'total'], catatan: ['catatan', 'keterangan', 'note', 'notes', 'deskripsi', 'keterangan'], sumber: ['sumber', 'source'], createdAt: ['createdat'], updatedAt: ['updatedat'], rekening: ['rekening', 'akun', 'account'], sumberUang: ['sumberuang', 'sumber uang', 'asal uang', 'asal', 'pemilik'] };
+const ALIAS_KOLOM = { id: ['id'], jenis: ['jenis', 'tipe', 'type', 'status'], tanggal: ['tanggal', 'date', 'tgl'], kategori: ['kategori', 'category'], jumlah: ['jumlah', 'amount', 'nominal', 'total'], catatan: ['catatan', 'keterangan', 'note', 'notes', 'deskripsi', 'keterangan'], sumber: ['sumber', 'source'], createdAt: ['createdat'], updatedAt: ['updatedat'], rekening: ['rekening', 'akun', 'account'], sumberUang: ['sumberuang', 'sumber uang', 'asal uang', 'asal', 'pemilik'], rekeningTujuan: ['rekeningtujuan', 'rekening tujuan', 'tujuan', 'ke rekening', 'kerekening'], pindahSaldo: ['pindahsaldo', 'pindah saldo'] };
 function imporCSV(teks) {
   const baris = parseCSV(teks.replace(/^\ufeff/, ''));
   if (baris.length < 2) throw new Error('berkas CSV tidak memiliki baris data.');
@@ -2526,9 +3390,12 @@ function imporCSV(teks) {
   const daftar = baris.slice(1).map(b => {
     const o = {};
     Object.keys(peta).forEach(k => { o[k] = b[peta[k]]; });
+    // Laporan CSV yang diekspor aplikasi ini memuat pindah saldo pada kolom "pindahSaldo" dengan kolom "jumlah" kosong.
+    if (String(o.jumlah === undefined ? '' : o.jumlah).trim() === '' && o.pindahSaldo !== undefined) o.jumlah = o.pindahSaldo;
     const nilai = parseAngka(o.jumlah);
+    // Angka negatif berarti pengeluaran; jenis "transfer"/"pindah saldo" dibaca sebagai pindah saldo; selain itu menurut kolom jenis.
     if (nilai < 0) { o.jumlah = -nilai; o.jenis = 'keluar'; }
-    else o.jenis = /^(masuk|pemasukan|income|in)$/i.test(String(o.jenis).trim()) ? 'masuk' : 'keluar';
+    else o.jenis = jenisDari(o.jenis);
     return o;
   });
   return gabungImpor(daftar, punyaId);
@@ -2552,14 +3419,22 @@ function gabungImpor(daftar, punyaId) {
   });
   return { baru, diperbarui, gagal };
 }
+// Daftar transaksi di dalam isi berkas cadangan JSON: larik langsung, atau larik yang disimpan objek pada "transaksi" atau "data".
+// Bentuk lain (objek tanpa daftar transaksi, angka, teks, null, atau daftar yang bukan larik) bukan cadangan yang dikenali,
+// sehingga dikembalikan null.
+function daftarCadangan(obj) {
+  const daftar = Array.isArray(obj) ? obj : obj && typeof obj === 'object' ? obj.transaksi || obj.data : null;
+  return Array.isArray(daftar) ? daftar : null;
+}
 function imporBerkas(file) {
   if (!file) return;
   const baca = new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = gagal; r.readAsText(file); });
   baca.then(teks => {
     let hasil;
     if (/\.json$/i.test(file.name)) {
-      const obj = JSON.parse(teks);
-      const daftar = Array.isArray(obj) ? obj : obj.transaksi || obj.data || [];
+      let obj;
+      try { obj = JSON.parse(teks); } catch (e) { throw new Error('berkas JSON rusak atau bukan berkas cadangan ' + NAMA_APLIKASI + '.'); }
+      const daftar = daftarCadangan(obj);
       if (!Array.isArray(daftar)) throw new Error('format cadangan JSON tidak dikenali.');
       if (!Array.isArray(obj) && obj.pengaturan) terapkanPengaturanCadangan(obj.pengaturan);
       hasil = gabungImpor(daftar, true);
@@ -2634,7 +3509,7 @@ function hapusDariDaftar(jenis, data) {
     S.sumberUang = daftarSumberSetelan().filter(n => n !== nama);
     if (S.sumberUangTerakhir === nama) S.sumberUangTerakhir = '';
   }
-  const dipakai = state.tx.filter(t => jenis === 'rek' ? t.rekening === nama : t.sumberUang === nama).length;
+  const dipakai = state.tx.filter(t => jenis === 'rek' ? (t.rekening === nama || (t.jenis === 'transfer' && t.rekeningTujuan === nama)) : t.sumberUang === nama).length;
   state.editDaftar = null;
   saveSettings(); renderSemua();
   toast('"' + nama + '" dihapus dari daftar' + (dipakai ? '. ' + dipakai + ' transaksi yang memakainya tidak berubah' : ''));
@@ -2651,7 +3526,8 @@ function gantiNamaDaftar(jenis, data, baru) {
     const r = rekeningSetelan(), ganti = daftar => daftar.map(x => x === lama ? baru : x);
     S.rekening = { tunai: ganti(r.tunai), nontunai: ganti(r.nontunai) };
     if (S.rekeningTerakhir === lama) S.rekeningTerakhir = baru;
-    berubah = gantiNamaTx(ambilRekening, x => ({ rekening: x }), lama, baru);
+    // Nama baru diterapkan pada rekening asal maupun rekening tujuan pindah saldo.
+    berubah = gantiNamaRekening(lama, baru);
     if (state.filterRekening === 'a:' + lama) state.filterRekening = 'a:' + baru;
   } else {
     if (sama(SUMBER_BELUM)) return toast('Nama "' + baru + '" tidak boleh dipakai karena menandakan transaksi tanpa sumber uang.', true);
@@ -2729,16 +3605,21 @@ function muatDataContoh() {
   // memiliki sumber uang" di Pengaturan.
   const pola = [
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
-    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
-    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BCA', sumberUang: 'Suami', opsional: true },
-    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BCA', sumberUang: 'Suami' },
+    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BCA', sumberUang: 'Istri' },
+    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
+    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
-    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'GoPay', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'GoPay', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'BRI', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', rekening: 'Tunai', sumberUang: 'Istri', opsional: true },
-    { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' }
+    { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' },
+    // Pindah saldo: uang berpindah antarrekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
+    // (setor tunai) hanya pada sebagian bulan.
+    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang e-wallet', rekening: 'BRI', rekeningTujuan: 'Dana', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
@@ -2748,7 +3629,7 @@ function muatDataContoh() {
       const jumlah = p.jumlah || acak(p.min, p.max);
       const tgl = new Date(awalBulan.getFullYear(), awalBulan.getMonth(), Math.min(p.hari, 28), 9, 0, 0);
       const ts = tgl.getTime();
-      hasil.push(normalizeTx({ id: uid(), jenis: p.jenis, tanggal: toISODate(tgl), kategori: p.kategori, jumlah, catatan: p.catatan, sumber: 'manual', createdAt: ts, updatedAt: ts, rekening: p.rekening, sumberUang: p.sumberUang }));
+      hasil.push(normalizeTx({ id: uid(), jenis: p.jenis, tanggal: toISODate(tgl), kategori: p.kategori, jumlah, catatan: p.catatan, sumber: 'manual', createdAt: ts, updatedAt: ts, rekening: p.rekening, sumberUang: p.sumberUang, rekeningTujuan: p.rekeningTujuan }));
     });
   }
   state.tx = state.tx.concat(hasil.filter(Boolean));
@@ -2768,7 +3649,7 @@ function pasangPWA() {
     $('#btn-install').classList.remove('hidden');
     $('#install-hint').hidden = true;
   });
-  window.addEventListener('appinstalled', () => { state.deferredPrompt = null; $('#btn-install').classList.add('hidden'); toast('Ranel Finance berhasil dipasang'); });
+  window.addEventListener('appinstalled', () => { state.deferredPrompt = null; $('#btn-install').classList.add('hidden'); toast(NAMA_APLIKASI + ' berhasil dipasang'); });
 }
 
 // Sakelar segmen (sekelompok tombol dengan satu tombol aktif): tombol yang diklik menjadi aktif, lalu isi atribut data- nya
@@ -2808,6 +3689,24 @@ function pasangEvent() {
     konfirmasi('Hapus transaksi ini?', 'Transaksi akan dihapus dari perangkat dan dari Google Sheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Transaksi dihapus'); }, 'Hapus');
   });
   $('#tx-btn-ocr').addEventListener('click', () => { tutupModal('modal-tx'); bukaModal('modal-ocr'); });
+
+  // Pindah saldo: tombol pintasan di beranda, tautan dari form transaksi (membawa jumlah dan tanggal yang sudah diketik), dan formnya.
+  $('#btn-pindah').addEventListener('click', () => bukaFormPindah(null));
+  $('#btn-pindai').addEventListener('click', () => bukaModal('modal-ocr'));
+  $('#tx-btn-pindah').addEventListener('click', () => {
+    const awal = { jumlah: parseAngka($('#tx-jumlah').value), tanggal: $('#tx-tanggal').value };
+    tutupModal('modal-tx');
+    bukaFormPindah(null, awal);
+  });
+  $('#pf-jumlah').addEventListener('input', e => { formatInputJumlah(e.target); perbaruiPratinjauPindah(); });
+  ['#pf-dari', '#pf-ke'].forEach(s => $(s).addEventListener('change', perbaruiPratinjauPindah));
+  $('#pf-tukar').addEventListener('click', () => { tukarRekeningPindah(); perbaruiPratinjauPindah(); });
+  $('#form-pindah').addEventListener('submit', simpanFormPindah);
+  $('#pf-btn-hapus').addEventListener('click', () => {
+    const id = state.editingId;
+    tutupModal('modal-pindah');
+    konfirmasi('Hapus pindah saldo ini?', 'Pindah saldo akan dihapus dari perangkat dan dari Google Sheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Pindah saldo dihapus'); }, 'Hapus');
+  });
 
   // Grafik
   $('#chart-range').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.chartMonths = +b.dataset.n; $$('#chart-range button').forEach(x => x.classList.toggle('active', x === b)); renderGrafikBatang(); });
@@ -2917,6 +3816,7 @@ function pasangEvent() {
   $('#ocr-ulang').addEventListener('click', resetOcr);
   $('#ocr-ulang2').addEventListener('click', resetOcr);
   $('#ocr-pakai').addEventListener('click', pakaiHasilOcr);
+  $('#ocr-btn-pindah').addEventListener('click', pakaiOcrSebagaiPindah);
   const zonaJatuh = $('#ocr-drop');
   ['dragover', 'dragleave', 'drop'].forEach(nama => zonaJatuh.addEventListener(nama, e => {
     e.preventDefault();

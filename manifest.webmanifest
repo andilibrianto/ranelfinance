@@ -1,7 +1,7 @@
 {
-  "name": "Ranel Finance",
+  "name": "Ranel Finance – Pencatat Keuangan",
   "short_name": "Ranel Finance",
-  "description": "Catat pemasukan dan pengeluaran, lihat grafik bulanan, buat laporan bulanan, pindai struk dengan OCR, dan simpan data ke Google Sheets.",
+  "description": "Catat pemasukan dan pengeluaran, pindah saldo antarrekening, lihat grafik bulanan, buat laporan bulanan, pindai struk dengan OCR, dan simpan data ke Google Sheets.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "./index.html",

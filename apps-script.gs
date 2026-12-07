@@ -1,18 +1,23 @@
-// CatatUang - Google Apps Script untuk database Google Sheets (versi 3)
+// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 4)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
-// 3) Salin URL berakhiran /exec ke aplikasi CatatUang (menu Pengaturan).
+// 3) Salin URL berakhiran /exec ke aplikasi Ranel Finance (menu Pengaturan).
 // Memperbarui dari versi lama:
 // Ganti seluruh kode lama dengan kode ini, simpan, lalu Deploy > Kelola deployment > Edit (pensil) >
 // Versi: "Versi baru" > Deploy. URL aplikasi web tidak berubah.
 // Perubahan versi 3: dua kolom baru ditambahkan di belakang kolom yang sudah ada, yaitu "rekening" (tempat uang disimpan:
 // tunai atau non-tunai) dan "sumberUang" (asal uang, misalnya suami atau istri). Pada lembar buatan versi 2, kedua judul itu
 // ditambahkan otomatis di kolom J dan K saat pertama kali tersambung, dan hanya bila kolom J dan K masih kosong.
-var SCRIPT_VERSION = 3;
+// Perubahan versi 4: satu kolom baru ditambahkan di belakangnya, yaitu "rekeningTujuan" (rekening tujuan pindah saldo; baris
+// jenisnya "transfer"). Pada lembar buatan versi 3 judul itu ditambahkan otomatis di kolom L, dan pada lembar buatan versi 2
+// ketiga kolom baru ditambahkan di kolom J, K, dan L, selalu hanya bila kolom tersebut masih kosong.
+var SCRIPT_VERSION = 4;
 var SHEET_NAME = 'Transaksi';
-var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang'];
-var HEADERS_LAMA = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
+var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
+var HEADERS_V2 = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
+// Susunan judul kolom menurut versi aplikasi yang membuat lembar: versi 2 (9 kolom) dan versi 3 (11 kolom).
+var SUSUNAN_LAMA = [HEADERS_V2, HEADERS.slice(0, 11)];
 
 function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -26,43 +31,52 @@ function getSheet_() {
   return sh;
 }
 
-// Menambahkan judul kolom "rekening" dan "sumberUang" pada lembar buatan versi 2. Selalu dijalankan di dalam kunci skrip.
-// Aman untuk lembar apa pun: bila baris judulnya bukan susunan versi 2, tidak ada yang diubah (cekKepala_ yang menjelaskan
-// masalahnya); bila kolom J dan K sudah berisi sesuatu yang lain, proses dihentikan tanpa menulis apa pun.
+// Menambahkan judul kolom yang belum ada pada lembar buatan versi lama (versi 2 atau 3). Selalu dijalankan di dalam kunci skrip.
+// Aman untuk lembar apa pun: bila baris judulnya bukan susunan versi lama, tidak ada yang diubah (cekKepala_ yang menjelaskan
+// masalahnya); bila kolom yang akan dipakai sudah berisi sesuatu yang lain, proses dihentikan tanpa menulis apa pun.
 function perbaruiJudul_(sh) {
-  var lama;
-  try {
-    lama = sh.getRange(1, 1, 1, HEADERS_LAMA.length).getValues()[0];
-  } catch (err) {
-    return; // lembar memiliki kurang dari 9 kolom: biarkan cekKepala_ yang memberi keterangan
-  }
-  for (var i = 0; i < HEADERS_LAMA.length; i++) {
-    if (asText_(lama[i]).trim().toLowerCase() !== HEADERS_LAMA[i].toLowerCase()) return;
-  }
+  var lama = susunanLama_(sh);
+  if (!lama) return;
   var maks = sh.getMaxColumns();
-  var awalBaru = HEADERS_LAMA.length + 1; // kolom J
-  if (maks >= HEADERS.length) {
-    var jk = sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).getValues()[0];
-    if (asText_(jk[0]).trim().toLowerCase() === HEADERS[9].toLowerCase() && asText_(jk[1]).trim().toLowerCase() === HEADERS[10].toLowerCase()) return;
-  }
+  var awalBaru = lama.length + 1; // kolom pertama yang belum ada pada susunan lama itu
+  var jumlah = HEADERS.length - awalBaru + 1;
   // Kolom yang akan dipakai harus kosong sampai baris terakhir yang berisi.
   var last = sh.getLastRow();
   if (maks >= awalBaru && last > 0) {
-    var isi = sh.getRange(1, awalBaru, last, Math.min(HEADERS.length - HEADERS_LAMA.length, maks - HEADERS_LAMA.length)).getValues();
+    var isi = sh.getRange(1, awalBaru, last, Math.min(jumlah, maks - lama.length)).getValues();
     for (var r = 0; r < isi.length; r++) {
       for (var c = 0; c < isi[r].length; c++) {
         if (asText_(isi[r][c]).trim() !== '') {
           throw new Error('Lembar "' + SHEET_NAME + '" sudah berisi data lain di kolom ' + kolomHuruf_(awalBaru + c) +
-            ', tempat kolom baru "' + HEADERS[awalBaru - 1 + c] + '" akan diletakkan. Pindahkan data itu ke kolom lain (misalnya ke kolom M dan seterusnya), lalu sinkronkan ulang.');
+            ', tempat kolom baru "' + HEADERS[awalBaru - 1 + c] + '" akan diletakkan. Pindahkan data itu ke kolom lain (misalnya ke kolom ' +
+            kolomHuruf_(HEADERS.length + 1) + ' dan seterusnya), lalu sinkronkan ulang.');
         }
       }
     }
   }
-  if (maks < HEADERS.length) sh.insertColumnsAfter(HEADERS_LAMA.length, HEADERS.length - maks);
-  sh.getRange(1, awalBaru, 1, HEADERS.length - HEADERS_LAMA.length).setValues([HEADERS.slice(HEADERS_LAMA.length)]);
+  if (maks < HEADERS.length) sh.insertColumnsAfter(lama.length, HEADERS.length - maks);
+  sh.getRange(1, awalBaru, 1, jumlah).setValues([HEADERS.slice(lama.length)]);
 }
 
-function kolomHuruf_(n) { return String.fromCharCode(64 + n); } // hanya dipakai untuk kolom J dan K
+// Mengembalikan susunan judul versi lama yang persis dipakai lembar itu, atau null bila lembar sudah memakai susunan terbaru
+// ataupun judulnya bukan susunan mana pun. Susunan yang lebih baru diperiksa lebih dahulu, karena lembar 11 kolom juga cocok
+// dengan sembilan kolom pertama susunan 9 kolom.
+function susunanLama_(sh) {
+  var maks = sh.getMaxColumns();
+  var kepala = maks > 0 ? sh.getRange(1, 1, 1, Math.min(maks, HEADERS.length)).getValues()[0] : [];
+  var teks = HEADERS.map(function (_, i) { return i < kepala.length ? asText_(kepala[i]).trim().toLowerCase() : ''; });
+  var sama = function (n) {
+    for (var i = 0; i < n; i++) if (teks[i] !== HEADERS[i].toLowerCase()) return false;
+    return true;
+  };
+  if (sama(HEADERS.length)) return null;
+  for (var s = SUSUNAN_LAMA.length - 1; s >= 0; s--) {
+    if (sama(SUSUNAN_LAMA[s].length)) return SUSUNAN_LAMA[s];
+  }
+  return null;
+}
+
+function kolomHuruf_(n) { return String.fromCharCode(64 + n); } // hanya dipakai untuk kolom J sampai M
 
 // Tanggal ditulis menurut zona waktu spreadsheet agar hari yang terbaca sama dengan yang terlihat di lembar.
 function asText_(v) {
@@ -168,9 +182,9 @@ function upsert_(sh, rows) {
     var values = HEADERS.map(function (h) { return r[h] === undefined || r[h] === null ? '' : String(r[h]); });
     var baris = index[String(r.id)];
     if (baris) {
-      // Aplikasi versi lama belum mengenal kolom "rekening" dan "sumberUang", sehingga baris yang dikirimnya tidak memuat keduanya.
-      // Isi kedua kolom itu di lembar dipertahankan agar tidak ikut terhapus.
-      for (var c = HEADERS_LAMA.length; c < HEADERS.length; c++) {
+      // Aplikasi versi lama belum mengenal kolom "rekening", "sumberUang", dan "rekeningTujuan", sehingga baris yang dikirimnya
+      // tidak memuat kolom-kolom itu. Isi kolom tersebut di lembar dipertahankan agar tidak ikut terhapus.
+      for (var c = HEADERS_V2.length; c < HEADERS.length; c++) {
         if (!Object.prototype.hasOwnProperty.call(r, HEADERS[c])) values[c] = existing[baris - 2][HEADERS[c]];
       }
       sh.getRange(baris, 1, 1, HEADERS.length).setValues([values]);
@@ -197,7 +211,7 @@ function onEdit(e) {
     if (!e || !e.range) return;
     var sh = e.range.getSheet();
     if (!sh || sh.getName() !== SHEET_NAME) return;
-    // Lembar lama belum memiliki kolom J dan K; keduanya ditambahkan saat aplikasi membaca lembar ini.
+    // Lembar lama belum memiliki kolom J, K, dan L; kolom itu ditambahkan saat aplikasi membaca lembar ini.
     if (sh.getMaxColumns() < HEADERS.length) return;
     var awal = Math.max(e.range.getRow(), 2);
     var akhir = Math.min(e.range.getLastRow(), sh.getLastRow(), awal + 199);
@@ -247,7 +261,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'CatatUang terhubung ke Google Sheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }

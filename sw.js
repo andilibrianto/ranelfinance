@@ -1,8 +1,12 @@
-/* CatatUang – service worker
+/* Ranel Finance – service worker
  * Halaman aplikasi: network-first (agar pembaruan langsung terasa), cache sebagai cadangan offline.
- * Aset CDN (mesin OCR): stale-while-revalidate, jadi OCR tetap bisa dipakai offline setelah dimuat sekali. */
-const CACHE = 'catatuang-v5';
+ * Aset CDN (mesin OCR): cache dahulu selama 30 hari, jadi OCR tetap bisa dipakai offline setelah dimuat sekali.
+ * Nama cache ikut nomor versi: saat versi baru aktif, cache versi lama (termasuk "catatuang-v3" dari nama aplikasi sebelumnya)
+ * dihapus agar aplikasi lama tidak tersimpan dua kali. */
+const CACHE = 'ranel-finance-v6';
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'tesseract.projectnaptha.com'];
+const CDN_MASA_BERLAKU = 30 * 24 * 60 * 60 * 1000;
+const CACHE_WAKTU = CACHE + '-waktu';
 const SHELL = ['./index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', event => {
@@ -16,7 +20,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== CACHE_WAKTU).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -46,17 +50,32 @@ async function cacheFirst(request) {
   return fresh;
 }
 
-async function staleWhileRevalidate(request) {
+/* Aset CDN (mesin OCR): cache dahulu. Alamatnya sudah terkunci nomor versi sehingga isinya tidak berubah,
+ * maka cache dipakai selama 30 hari tanpa mengunduh ulang (menghemat kuota data). Setelah itu diperbarui sekali.
+ * Bila cache belum ada atau sudah lewat masa berlaku dan jaringan gagal, cache lama tetap dipakai.
+ * Catatan waktu tersimpan di cache terpisah (CACHE_WAKTU) agar tidak menimpa isi berkasnya. */
+async function cacheDenganBatasWaktu(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
-  const network = fetch(request)
-    .then(fresh => {
-      // respons "opaque" (skrip lintas domain) berstatus 0 tetapi sah untuk disimpan
-      if (fresh && (fresh.ok || fresh.type === 'opaque')) cache.put(request, fresh.clone());
-      return fresh;
-    })
-    .catch(() => null);
-  return cached || (await network) || Response.error();
+  if (cached) {
+    const tanda = await (await caches.open(CACHE_WAKTU)).match(request.url);
+    // Entri lama tanpa catatan waktu (versi aplikasi sebelumnya) dianggap sudah lewat masa berlaku.
+    const waktu = tanda ? Number(await tanda.text()) : 0;
+    if (Date.now() - waktu < CDN_MASA_BERLAKU) return cached;
+  }
+  let fresh = null;
+  try {
+    fresh = await fetch(request);
+  } catch (err) {
+    if (cached) return cached;
+    throw err;
+  }
+  // respons "opaque" (berkas lintas domain) berstatus 0 tetapi sah untuk disimpan
+  if (fresh && (fresh.ok || fresh.type === 'opaque')) {
+    await cache.put(request, fresh.clone());
+    await (await caches.open(CACHE_WAKTU)).put(request.url, new Response(String(Date.now()), { headers: { 'Content-Type': 'text/plain' } }));
+  }
+  return cached || fresh;
 }
 
 self.addEventListener('fetch', event => {
@@ -72,6 +91,6 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (CDN_HOSTS.includes(url.hostname)) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(cacheDenganBatasWaktu(request));
   }
 });
