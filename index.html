@@ -651,7 +651,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Rekening</h2>
-      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi grup <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, eWallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
+      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, eWallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
       <div class="kat-list" id="rek-list"></div>
       <form class="add-kategori" id="form-rekening">
         <select class="input input-sm" id="rek-kelompok" aria-label="Kelompok rekening"><option value="tunai">Tunai</option><option value="nontunai">Non-Tunai</option></select>
@@ -662,7 +662,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Sumber Uang</h2>
-      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>uang suami</b> dan <b>uang istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
       <div class="kat-list" id="sumber-list"></div>
       <form class="add-kategori" id="form-sumber">
         <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
@@ -3018,7 +3018,7 @@ const VERSI_SCRIPT_MIN = 4;
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
   if (sedangSinkron) return sedangSinkron;
-  setStatusBarisSinkron('busy', 'Menyinkronkan dengan Google Sheets…');
+  setStatusBarisSinkron('busy', 'Menyinkronkan dengan SpreadSheets…');
   sedangSinkron = (async () => {
     const sejak = S.lastSync || 0;
     const tercermin = id => !!(S.remoteIds || {})[id];
@@ -3098,7 +3098,7 @@ async function sinkronisasi(diam) {
     dihapus.forEach(id => { if (!idAkhir.has(id)) delete S.tombstones[id]; });
     S.lastSync = ts;
     saveSettings();
-    setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di Google Sheets · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+    setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di SpreadSheets · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
     tampilkanPeringatanSkrip();
     if (dariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(dariSheet + ' perubahan dari Google Sheets dimuat ke aplikasi');
     return jauh.length;
