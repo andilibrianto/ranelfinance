@@ -515,7 +515,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
     </details>
     <div class="quick-actions">
       <button type="button" class="btn btn-ghost" id="btn-pindah">🔁 Pindah Saldo</button>
-      <button type="button" class="btn btn-ghost" id="btn-pindai">📷 Pindai Struk</button>
+      <button type="button" class="btn btn-ghost" id="btn-pindai">📷 Foto Struk</button>
     </div>
     <div class="chips" id="filter-chips" style="margin-top:0">
       <button class="chip active" data-filter="semua">Semua</button>
@@ -582,15 +582,15 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <button class="btn btn-ghost" id="btn-print">Cetak / Simpan PDF</button>
     </div></div>
     <div class="grid grid-2">
-      <div class="card"><h3>Per Sumber Uang</h3><div id="report-sumber"></div></div>
-      <div class="card"><h3>Per Rekening</h3><div id="report-rekening"></div></div>
+      <div class="card"><h3>Sumber Uang</h3><div id="report-sumber"></div></div>
+      <div class="card"><h3>Rekening</h3><div id="report-rekening"></div></div>
     </div>
     <div class="grid grid-2">
       <div class="card"><h3>Pengeluaran per Kategori</h3><div id="report-kat-keluar"></div></div>
       <div class="card"><h3>Pemasukan per Kategori</h3><div id="report-kat-masuk"></div></div>
     </div>
     <div class="card"><h3>5 Pengeluaran Terbesar</h3><ol class="top-list" id="report-top"></ol></div>
-    <div class="card"><h3>Pindah Saldo Bulan Ini</h3><p class="muted small" style="margin-top:0">Perpindahan uang antarrekening. Tidak dihitung sebagai pemasukan atau pengeluaran.</p><div id="report-pindah"></div></div>
+    <div class="card"><h3>Pindah Saldo Bulan Ini</h3><p class="muted small" style="margin-top:0">Perpindahan uang antar rekening. Tidak dihitung sebagai pemasukan atau pengeluaran.</p><div id="report-pindah"></div></div>
     <div class="card"><h3>Rincian Transaksi</h3><div class="table-wrap"><table id="report-table">
       <thead><tr><th>Tanggal</th><th>Kategori</th><th>Catatan</th><th>Rekening</th><th>Sumber Uang</th><th class="num">Jumlah</th></tr></thead>
       <tbody></tbody><tfoot></tfoot>
@@ -732,7 +732,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       </div>
       <p class="small muted" id="tx-ocr-note" hidden>Jumlah, tanggal, rekening, dan catatan diisi otomatis dari struk. Periksa kembali sebelum menyimpan.</p>
       <div class="sheet-actions">
-        <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Pindai Struk</button>
+        <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Foto Struk</button>
         <button type="submit" class="btn btn-primary" id="tx-btn-simpan">Simpan</button>
       </div>
       <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Pindah Saldo</button>
@@ -771,15 +771,15 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 <div class="modal" id="modal-ocr" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ocr-title">
-    <div class="sheet-head"><h2 id="ocr-title">Pindai Struk (OCR)</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
+    <div class="sheet-head"><h2 id="ocr-title">Foto Struk</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
 
     <div id="ocr-step-pilih">
-      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda; koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
+      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda, koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
       <div class="ocr-actions">
         <label class="btn btn-primary"><input type="file" id="ocr-file-camera" accept="image/*" capture="environment" hidden>📷 Kamera</label>
         <label class="btn btn-ghost"><input type="file" id="ocr-file-gallery" accept="image/*" hidden>🖼️ Galeri</label>
       </div>
-      <div class="drop" id="ocr-drop">…atau seret dan letakkan gambar struk di sini</div>
+      <div class="drop" id="ocr-drop">atau seret dan letakkan gambar struk di sini</div>
     </div>
 
     <div id="ocr-step-proses" class="hidden">
@@ -1617,7 +1617,7 @@ function renderBeranda() {
 
   const list = $('#tx-list');
   if (!state.tx.length) {
-    list.innerHTML = '<div class="empty"><strong>Belum ada transaksi</strong>Tekan tombol + untuk mencatat pemasukan atau pengeluaran, pilih 🔁 Pindah Saldo untuk memindahkan uang antar rekening, atau pilih 📷 Pindai Struk untuk membaca struk belanja secara otomatis.</div>';
+    list.innerHTML = '<div class="empty"><strong>Belum ada transaksi</strong>Tekan tombol + untuk mencatat pemasukan atau pengeluaran, pilih 🔁 Pindah Saldo untuk memindahkan uang antar rekening, atau pilih 📷 Foto Struk untuk membaca struk belanja secara otomatis.</div>';
     return;
   }
   if (!tx.length) {
@@ -2163,7 +2163,7 @@ function renderLaporan() {
   $('#report-stats').innerHTML =
     '<div class="card"><span class="stat-label">Pemasukan</span><span class="stat-value pos">' + fmtUang(r.masuk) + '</span><span class="stat-delta ' + (pemasukanPct === null ? '' : pemasukanPct >= 0 ? 'pos' : 'neg') + '">' + delta(pemasukanPct) + '</span></div>' +
     '<div class="card"><span class="stat-label">Pengeluaran</span><span class="stat-value neg">' + fmtUang(r.keluar) + '</span><span class="stat-delta ' + kelas(selisihPct) + '">' + delta(selisihPct) + '</span></div>' +
-    '<div class="card"><span class="stat-label">' + (r.selisih >= 0 ? 'Surplus' : 'Defisit') + '</span><span class="stat-value ' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</span><span class="stat-delta">Pemasukan − pengeluaran</span></div>' +
+    '<div class="card"><span class="stat-label">' + (r.selisih >= 0 ? 'Surplus' : 'Defisit') + '</span><span class="stat-value ' + (r.selisih >= 0 ? 'pos' : 'neg') + '">' + (r.selisih < 0 ? '−' : '') + fmtUang(Math.abs(r.selisih)) + '</span><span class="stat-delta">Selisih Saldo</span></div>' +
     '<div class="card"><span class="stat-label">Rata-rata Pengeluaran/Hari</span><span class="stat-value">' + fmtUang(r.keluar / r.totalHari) + '</span><span class="stat-delta">Atas ' + r.totalHari + ' hari</span></div>' +
     '<div class="card"><span class="stat-label">Jumlah Transaksi</span><span class="stat-value">' + r.jumlah + '</span><span class="stat-delta">' + r.tx.filter(t => t.jenis === 'keluar').length + ' keluar · ' + r.tx.filter(t => t.jenis === 'masuk').length + ' masuk' + (jumlahPindah ? ' · ' + jumlahPindah + ' pindah saldo' : '') + '</span></div>' +
     '<div class="card"><span class="stat-label">Transaksi Terbesar</span><span class="stat-value">' + (biasa.length ? fmtUang(Math.max(...biasa.map(t => t.jumlah))) : 'Rp 0') + '</span><span class="stat-delta">Nilai tertinggi bulan ini</span></div>';
@@ -3100,7 +3100,7 @@ async function sinkronisasi(diam) {
     saveSettings();
     setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di SpreadSheets · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
     tampilkanPeringatanSkrip();
-    if (dariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(dariSheet + ' perubahan dari Google Sheets dimuat ke aplikasi');
+    if (dariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(dariSheet + ' perubahan dari SpreadSheets dimuat ke aplikasi');
     return jauh.length;
   })().catch(err => {
     const pesan = 'Sinkronisasi gagal: ' + err.message;
