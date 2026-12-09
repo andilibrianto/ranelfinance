@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, pindah saldo antarrekening, OCR struk, dan database Google Sheets.">
+<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, pindah saldo antar rekening, OCR struk, dan database Google Sheets.">
 <meta name="theme-color" id="meta-theme" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ranel Finance">
-<title>Ranel Finance – Pencatat Keuangan</title>
+<title>Ranel Finance</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -257,6 +257,13 @@ select.input { appearance: auto; }
 .saldo-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .saldo-row.total { padding-top: 8px; font-weight: 700; }
 .saldo-kosong { padding: 4px 0; font-size: .85rem; color: var(--muted); }
+/* Satu rekening beserta pemilahannya menurut sumber uang dibungkus satu kotak, sehingga garis pemisah antarrekening tetap rapi. */
+.saldo-item { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.saldo-item:last-child { border-bottom: 0; }
+.saldo-item .saldo-row { padding: 0 0 3px; border-bottom: 0; }
+.saldo-sub { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0 2px 16px; font-size: .8rem; color: var(--muted); }
+.saldo-sub .saldo-amt { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saldo-sub .dot { width: 8px; height: 8px; margin-right: 5px; }
 .filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 12px; }
 .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .filter-field > span { font-size: .75rem; font-weight: 600; color: var(--muted); }
@@ -601,7 +608,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di SpreadSheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script (gratis, tanpa server). Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
       <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -613,14 +620,14 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <details class="help" id="bantuan-sheet">
         <summary>Cara menghubungkan SpreadSheets (3 langkah)</summary>
         <ol>
-          <li>Buka <a href="https://sheets.google.com/create" target="_blank" rel="noopener">Google Sheets</a>, buat spreadsheet baru, lalu pilih menu <b>Ekstensi → Apps Script</b>.</li>
+          <li>Buka <a href="https://sheets.google.com/create" target="_blank" rel="noopener">SpreadSheets</a>, buat spreadsheet baru, lalu pilih menu <b>Ekstensi → Apps Script</b>.</li>
           <li>Hapus semua isi editor, tempel kode di bawah ini, lalu klik ikon simpan.</li>
           <li>Klik <b>Deploy → Deployment baru → Aplikasi web</b>. Isi <i>Jalankan sebagai</i>: <b>Saya</b>, dan <i>Siapa saja yang memiliki akses</i>: <b>Siapa saja</b>. Setelah menyetujui izin, klik <b>Salin</b> di bawah <b>URL</b> aplikasi web, lalu tempel ke kolom di atas.</li>
         </ol>
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
-        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
+        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>), baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
@@ -651,7 +658,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Rekening</h2>
-      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, eWallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
+      <p class="muted small">Rekening adalah tempat uang disimpan, terpisah menjadi grup <b>Tunai</b> dan <b>Non-Tunai</b> (rekening bank, eWallet). Transaksi tanpa rekening dihitung sebagai tunai. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya. Menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat, dan rekening yang masih dipakai transaksi tetap ditampilkan.</p>
       <div class="kat-list" id="rek-list"></div>
       <form class="add-kategori" id="form-rekening">
         <select class="input input-sm" id="rek-kelompok" aria-label="Kelompok rekening"><option value="tunai">Tunai</option><option value="nontunai">Non-Tunai</option></select>
@@ -662,7 +669,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Sumber Uang</h2>
-      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya; menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
       <div class="kat-list" id="sumber-list"></div>
       <form class="add-kategori" id="form-sumber">
         <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
@@ -735,7 +742,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Foto Struk</button>
         <button type="submit" class="btn btn-primary" id="tx-btn-simpan">Simpan</button>
       </div>
-      <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Pindah Saldo</button>
+      <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Ini Pindah Saldo antar rekening</button>
       <button type="button" class="btn btn-danger-text hidden" id="tx-btn-hapus" style="width:100%;margin-top:8px">Hapus transaksi ini</button>
     </form>
   </div>
@@ -774,12 +781,12 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
     <div class="sheet-head"><h2 id="ocr-title">Foto Struk</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
 
     <div id="ocr-step-pilih">
-      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda, koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
+      <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda; koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
       <div class="ocr-actions">
         <label class="btn btn-primary"><input type="file" id="ocr-file-camera" accept="image/*" capture="environment" hidden>📷 Kamera</label>
         <label class="btn btn-ghost"><input type="file" id="ocr-file-gallery" accept="image/*" hidden>🖼️ Galeri</label>
       </div>
-      <div class="drop" id="ocr-drop">atau seret dan letakkan gambar struk di sini</div>
+      <div class="drop" id="ocr-drop">…atau seret dan letakkan gambar struk di sini</div>
     </div>
 
     <div id="ocr-step-proses" class="hidden">
@@ -845,7 +852,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 4)
+// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 4)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
@@ -1108,7 +1115,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke SpreadSheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }
@@ -1140,7 +1147,7 @@ function doPost(e) {
 const TX_KEY = 'catatuang.tx.v1';
 const SET_KEY = 'catatuang.settings.v1';
 const NAMA_APLIKASI = 'Ranel Finance';
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -1383,6 +1390,21 @@ const txKelompokRekening = (tx, kelompok) => tx.filter(t => kelompokRekening(t.r
 // (bukan per kelompok), lalu barisnya dipilih menurut kelompoknya: rekening tujuan harus ikut bertambah walaupun pindah saldonya
 // dicatat dari rekening kelompok lain.
 const ringkasRekening = tx => ringkasPerNama(tx, ambilRekening, semuaRekening(), true);
+// Pemilahan saldo tiap rekening menurut sumber uangnya: dari sumber mana sisa uang di rekening itu berasal.
+// Pindah saldo dihitung pada sumber uang milik pindah saldo itu: mengurangi rekening asal dan menambah rekening tujuan,
+// sehingga jumlah seluruh pemilahan suatu rekening selalu sama dengan saldo rekening tersebut.
+function ringkasRekeningSumber(tx) {
+  const m = new Map();
+  const baris = (rekening, sumber) => { const kunci = rekening + '|' + sumber; if (!m.has(kunci)) m.set(kunci, { rekening, sumber, masuk: 0, keluar: 0, pindahMasuk: 0, pindahKeluar: 0 }); return m.get(kunci); };
+  tx.forEach(t => {
+    if (t.jenis === 'transfer') {
+      if (pindahSah(t)) { baris(t.rekening, namaSumber(t)).pindahKeluar += t.jumlah; baris(t.rekeningTujuan, namaSumber(t)).pindahMasuk += t.jumlah; }
+      return;
+    }
+    baris(t.rekening, namaSumber(t))[t.jenis] += t.jumlah;
+  });
+  return Array.from(m.values(), o => Object.assign(o, { selisih: o.masuk - o.keluar + o.pindahMasuk - o.pindahKeluar }));
+}
 
 // ---------- Agregasi ----------
 const diBulan = (t, key) => t.tanggal.startsWith(key);
@@ -1574,14 +1596,21 @@ function isiSaringanBeranda() {
 // Saldo seluruh waktu per rekening (dikelompokkan tunai / non-tunai) dan per sumber uang, pada panel yang bisa dibuka di beranda.
 function renderSaldo() {
   const baris = (label, nilai, tebal) => '<div class="saldo-row' + (tebal ? ' total' : '') + '"><span class="saldo-name">' + label + '</span><span class="saldo-amt ' + (nilai < 0 ? 'neg' : nilai > 0 ? 'pos' : '') + '">' + (nilai < 0 ? '−' : '') + fmtUang(Math.abs(nilai)) + '</span></div>';
+  // Baris pemilahan di bawah tiap rekening: sisa uangnya menurut sumber uang, dengan titik warna sumber yang sama seperti pada grafik.
+  const barisSumber = (nama, nilai) => '<div class="saldo-sub"><span class="saldo-name"><span class="dot" style="background:' + warnaSumber(nama) + '"></span>' + esc(nama) + '</span><span class="saldo-amt ' + (nilai < 0 ? 'neg' : nilai > 0 ? 'pos' : '') + '">' + (nilai < 0 ? '−' : '') + fmtUang(Math.abs(nilai)) + '</span></div>';
   const kosong = '<p class="muted small">Belum ada transaksi.</p>';
   const jumlah = (daftar, o) => daftar.reduce((a, x) => a + x[o], 0);
+  const pecahan = ringkasRekeningSumber(state.tx);
+  const urutSumber = urutanSumber();
+  const posisiSumber = s => { const i = urutSumber.indexOf(s); return i < 0 ? urutSumber.length : i; };
   let html = '';
   KELOMPOK_REKENING.forEach(k => {
     const daftar = ringkasRekening(state.tx).filter(o => kelompokRekening(o.nama) === k);
     if (!daftar.length) return;
-    html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => baris(esc(labelRekening(o.nama)), o.selisih)).join('') +
-      baris('Total ' + labelKelompok[k], jumlah(daftar, 'selisih'), true);
+    html += '<div class="bagi-grup">' + labelKelompok[k] + '</div>' + daftar.map(o => {
+      const rincian = pecahan.filter(x => x.rekening === o.nama).sort((a, b) => posisiSumber(a.sumber) - posisiSumber(b.sumber));
+      return '<div class="saldo-item">' + baris(esc(labelRekening(o.nama)), o.selisih) + rincian.map(x => barisSumber(x.sumber, x.selisih)).join('') + '</div>';
+    }).join('') + baris('Total ' + labelKelompok[k], jumlah(daftar, 'selisih'), true);
   });
   $('#saldo-rekening').innerHTML = html || kosong;
   const sumber = ringkasPerNama(state.tx, ambilSumber, urutanSumber());
@@ -2863,7 +2892,7 @@ function tampilkanHasilOcr(h) {
   elMutu.classList.toggle('rendah', !h.total || percaya < 60);
   const saran = $('#ocr-saran-pindah');
   saran.classList.toggle('hidden', !h.tarikTunai);
-  if (h.tarikTunai) $('#ocr-saran-teks').textContent = 'Struk ini tampaknya tarik tunai, bukan belanja, sehingga tepat dicatat sebagai Pindah Saldo dari ' + labelRekening(h.pindahDari || 'BCA', 'BRI') + ' ke ' + labelRekening(h.pindahKe || 'Tunai') + ' (bukan pengeluaran).';
+  if (h.tarikTunai) $('#ocr-saran-teks').textContent = 'Struk ini tampaknya tarik tunai, bukan belanja, sehingga tepat dicatat sebagai Pindah Saldo dari ' + labelRekening(h.pindahDari || 'BCA', 'BRI', "Dana", 'GoPay') + ' ke ' + labelRekening(h.pindahKe || 'Tunai') + ' (bukan pengeluaran).';
   ocrStep('ocr-step-hasil');
 }
 
@@ -3190,7 +3219,7 @@ async function simpanUrlSheet() {
   // Tampilkan bentuk baku di kolom agar pengguna melihat alamat yang sebenarnya dipakai.
   if (url) $('#sheet-url').value = url;
   S.sheetUrl = url;
-  if (!url) { S.lastSync = 0; S.tombstones = {}; saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets'); renderPengaturan(); return toast('Koneksi Google Sheets diputuskan'); }
+  if (!url) { S.lastSync = 0; S.tombstones = {}; saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets'); renderPengaturan(); return toast('Koneksi SpreadSheets diputuskan'); }
   S.lastSync = 0;
   saveSettings();
   setStatusBarisSinkron('busy', 'Menguji koneksi…');
@@ -3200,7 +3229,7 @@ async function simpanUrlSheet() {
     setStatusBarisSinkron('ok', 'Koneksi berhasil · lembar berisi ' + (hasil.rows || []).length + ' baris');
     renderPengaturan();
     toast('Terhubung ke SpreadSheets. Sinkronisasi awal sedang berjalan.');
-    sinkronisasi(false);  
+    sinkronisasi(false);
   } catch (err) {
     setStatusBarisSinkron('err', 'Koneksi gagal: ' + err.message);
     toast('Koneksi gagal: ' + err.message, true);
@@ -3353,8 +3382,8 @@ function eksporLaporan(format) {
     }))), []);
     unduhBlob(buatXlsxBanyak([
       { nama: 'Rincian', kolom, lebar: [12, 14, 24, 48, 20, 20, 16, 14, 14], baris: data },
-      { nama: 'Per Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
-      { nama: 'Per Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] }), true) },
+      { nama: 'Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
+      { nama: 'Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] }), true) },
       { nama: 'Per Kategori', kolom: ['jenis', 'kategori', 'jumlah', 'porsi'], lebar: [14, 24, 14, 10], baris: kategori },
       { nama: 'Pindah Saldo', kolom: ['tanggal', 'catatan', 'rekeningAsal', 'rekeningTujuan', 'sumberUang', 'jumlah'], lebar: [12, 40, 20, 20, 16, 14], baris: pindah }
     ]), nama);
@@ -3605,11 +3634,11 @@ function muatDataContoh() {
   // memiliki sumber uang" di Pengaturan.
   const pola = [
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
-    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BCA', sumberUang: 'Istri' },
+    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
     { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
     { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
-    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'GoPay', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'BRI', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
@@ -3617,7 +3646,7 @@ function muatDataContoh() {
     { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' },
     // Pindah saldo: uang berpindah antarrekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
     // (setor tunai) hanya pada sebagian bulan.
-    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'GoPay', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
     { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang e-wallet', rekening: 'BRI', rekeningTujuan: 'Dana', sumberUang: 'Suami' },
     { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
   ];
@@ -3686,7 +3715,7 @@ function pasangEvent() {
   $('#tx-btn-hapus').addEventListener('click', () => {
     const id = state.editingId;
     tutupModal('modal-tx');
-    konfirmasi('Hapus transaksi ini?', 'Transaksi akan dihapus dari perangkat dan dari Google Sheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Transaksi dihapus'); }, 'Hapus');
+    konfirmasi('Hapus transaksi ini?', 'Transaksi akan dihapus dari perangkat dan dari SpreadSheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Transaksi dihapus'); }, 'Hapus');
   });
   $('#tx-btn-ocr').addEventListener('click', () => { tutupModal('modal-tx'); bukaModal('modal-ocr'); });
 
@@ -3705,7 +3734,7 @@ function pasangEvent() {
   $('#pf-btn-hapus').addEventListener('click', () => {
     const id = state.editingId;
     tutupModal('modal-pindah');
-    konfirmasi('Hapus pindah saldo ini?', 'Pindah saldo akan dihapus dari perangkat dan dari Google Sheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Pindah saldo dihapus'); }, 'Hapus');
+    konfirmasi('Hapus pindah saldo ini?', 'Pindah saldo akan dihapus dari perangkat dan dari SpreadSheets saat sinkronisasi berikutnya.', () => { hapusTx(id); toast('Pindah saldo dihapus'); }, 'Hapus');
   });
 
   // Grafik
@@ -3730,7 +3759,7 @@ function pasangEvent() {
   // Pengaturan
   $('#btn-sheet-save').addEventListener('click', simpanUrlSheet);
   $('#btn-sync').addEventListener('click', () => sinkronisasi(false));
-  $('#btn-sheet-disconnect').addEventListener('click', () => konfirmasi('Putuskan koneksi Google Sheets?', 'Data tetap tersimpan di perangkat ini dan tidak lagi dikirim ke spreadsheet.', () => { $('#sheet-url').value = ''; simpanUrlSheet(); }, 'Putuskan'));
+  $('#btn-sheet-disconnect').addEventListener('click', () => konfirmasi('Putuskan koneksi SpreadSheets?', 'Data tetap tersimpan di perangkat ini dan tidak lagi dikirim ke spreadsheet.', () => { $('#sheet-url').value = ''; simpanUrlSheet(); }, 'Putuskan'));
   $('#btn-copy-script').addEventListener('click', async () => {
     const kode = $('#apps-script-src').textContent.trim();
     try { await navigator.clipboard.writeText(kode); toast('Kode Apps Script tersalin'); }
@@ -3801,7 +3830,7 @@ function pasangEvent() {
     if (!state.tx.length) return muatDataContoh();
     konfirmasi('Tambah data contoh?', 'Transaksi contoh untuk 6 bulan akan ditambahkan ke data yang sudah ada.', muatDataContoh, 'Tambah');
   });
-  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi di perangkat ini akan dihapus. Spreadsheet tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan akan disinkronkan.', () => {
+  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi di perangkat ini akan dihapus. Data Spreadsheet tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan akan disinkronkan.', () => {
     const masihTerhubung = !!S.sheetUrl;
     if (masihTerhubung) state.tx.forEach(t => { S.tombstones[t.id] = now(); });
     state.tx = [];
