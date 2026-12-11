@@ -3,7 +3,7 @@
  * Aset CDN (mesin OCR): cache dahulu selama 30 hari, jadi OCR tetap bisa dipakai offline setelah dimuat sekali.
  * Nama cache ikut nomor versi: saat versi baru aktif, cache versi lama (termasuk "catatuang-v3" dari nama aplikasi sebelumnya)
  * dihapus agar aplikasi lama tidak tersimpan dua kali. */
-const CACHE = 'ranel-finance-v5';
+const CACHE = 'ranel-finance-v7';
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'tesseract.projectnaptha.com'];
 const CDN_MASA_BERLAKU = 30 * 24 * 60 * 60 * 1000;
 const CACHE_WAKTU = CACHE + '-waktu';

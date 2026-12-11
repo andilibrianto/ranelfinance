@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, pindah saldo antar rekening, OCR struk, dan database Google Sheets.">
+<meta name="description" content="Ranel Finance: PWA pencatat keuangan dengan grafik bulanan, laporan bulanan, pindah saldo antar rekening, OCR struk, dan database SpreadSheets.">
 <meta name="theme-color" id="meta-theme" content="#0f766e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -162,6 +162,9 @@ main {
 .card-head h2 { margin: 0; }
 .grid { display: grid; gap: 12px; }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+/* Di dalam panel terlipat, kolom kisi tidak boleh lebih lebar daripada kotaknya: pada layar 320 px ruangnya hanya 256 px, dan
+   lebar minimum 280 px membuat isi panel saldo terpotong 8 px di tepi kanan panel (digit terakhir angka saldo tersembunyi). */
+.panel-lipat > .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .stats { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
 .stats .card { margin: 0; padding: 12px 14px; }
 
@@ -181,6 +184,8 @@ select.input { appearance: auto; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field > span { font-size: .85rem; font-weight: 600; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Baris dua kolom yang salah satu kolomnya disembunyikan: kolom yang tersisa memenuhi lebar (form ubah target tabungan). */
+.row2.satu-kolom { grid-template-columns: 1fr; }
 
 .btn {
   display: inline-flex;
@@ -241,29 +246,63 @@ select.input { appearance: auto; }
 .sum-value { display: block; font-size: clamp(.85rem, 3.6vw, 1.15rem); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum.pos-bg { box-shadow: inset 0 0 0 1px var(--income-soft); }
 .sum.neg-bg { box-shadow: inset 0 0 0 1px var(--expense-soft); }
-/* Saldo seluruh waktu per rekening dan per sumber uang: terlipat agar daftar transaksi tidak terdorong ke bawah. */
-.saldo-drop { padding: 0; overflow: hidden; }
-.saldo-drop summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
-.saldo-drop summary::-webkit-details-marker { display: none; }
-.saldo-drop summary > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.saldo-drop summary strong { font-size: .92rem; }
-.saldo-drop summary::after { content: "▾"; flex: 0 0 auto; color: var(--muted); font-size: 1rem; transition: transform .15s ease; }
-.saldo-drop[open] summary::after { transform: rotate(180deg); }
-.saldo-drop > .grid { padding: 0 16px 14px; }
-.saldo-drop h4 { margin: 0 0 2px; font-size: .78rem; color: var(--muted); }
+/* Panel yang terlipat pada Beranda (saldo seluruh waktu dan target tabungan), agar daftar transaksi tidak terdorong ke bawah.
+ * Jarak isi panel dari tepi kotaknya diatur di sini dan dipakai semua isi panel (judul, daftar, tombol), supaya tata letak
+ * kedua panel sama rata: 16 px di kiri dan kanan, 14 px di bawah. */
+.panel-lipat { --panel-sisi: 16px; --panel-bawah: 14px; padding: 0; overflow: hidden; }
+.panel-lipat summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--panel-sisi); cursor: pointer; list-style: none; }
+.panel-lipat summary::-webkit-details-marker { display: none; }
+.panel-lipat summary > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.panel-lipat summary strong { font-size: .92rem; }
+.panel-lipat summary::after { content: "▾"; flex: 0 0 auto; color: var(--muted); font-size: 1rem; transition: transform .15s ease; }
+.panel-lipat[open] summary::after { transform: rotate(180deg); }
+.panel-lipat > .grid { padding: 0 var(--panel-sisi) var(--panel-bawah); }
+.panel-lipat h4 { margin: 0 0 2px; font-size: .78rem; color: var(--muted); }
 .saldo-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: .9rem; }
 .saldo-row:last-child { border-bottom: 0; }
 .saldo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saldo-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .saldo-row.total { padding-top: 8px; font-weight: 700; }
 .saldo-kosong { padding: 4px 0; font-size: .85rem; color: var(--muted); }
-/* Satu rekening beserta pemilahannya menurut sumber uang dibungkus satu kotak, sehingga garis pemisah antarrekening tetap rapi. */
+/* Satu rekening beserta pemilahannya menurut sumber uang dibungkus satu kotak, sehingga garis pemisah antar rekening tetap rapi. */
 .saldo-item { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .saldo-item:last-child { border-bottom: 0; }
 .saldo-item .saldo-row { padding: 0 0 3px; border-bottom: 0; }
 .saldo-sub { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0 2px 16px; font-size: .8rem; color: var(--muted); }
 .saldo-sub .saldo-amt { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .saldo-sub .dot { width: 8px; height: 8px; margin-right: 5px; }
+/* Target tabungan: tiap target memiliki bilah kemajuan dengan persentase capaian, jumlah terkumpul, keterangan sisa, dan tombol tindakan.
+ * Daftar target (elemen dengan kelas "target-list") dan tombol Tambah Target memakai jarak tepi panel yang sama dengan panel saldo. */
+.target-list { padding: 0 var(--panel-sisi); }
+#btn-target-tambah { margin: 0 var(--panel-sisi) var(--panel-bawah); }
+.target-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.target-item:last-child { border-bottom: 0; }
+.target-kosong { margin: 0; padding: 4px 0 12px; }
+.target-atas { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.target-nama { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.target-sumber, .target-persen { flex: 0 0 auto; white-space: nowrap; }
+.target-atas .dot { flex: 0 0 auto; align-self: center; margin-right: 0; }
+.target-persen { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.target-catatan { margin-top: 2px; overflow-wrap: anywhere; }
+.target-item.selesai .target-persen { color: var(--income); }
+.target-bar { height: 10px; margin: 8px 0 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.target-isi { height: 100%; border-radius: 999px; background: var(--primary); transition: width .2s ease; }
+.target-isi.ada { min-width: 6px; }
+.target-item.selesai .target-isi { background: var(--income); }
+.target-jumlah { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: .9rem; }
+.target-badge { padding: 1px 8px; border-radius: 999px; background: var(--income-soft); color: var(--income); font-size: .72rem; font-weight: 700; }
+.target-sisa { margin-top: 2px; overflow-wrap: anywhere; }
+.target-aksi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.target-aksi .btn { flex: 1 1 auto; }
+.target-riwayat { margin-top: 8px; }
+.target-riwayat > summary { display: inline-block; }
+.target-log { list-style: none; margin: 4px 0 0; padding: 0; }
+.target-log li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--border); font-size: .85rem; }
+.log-tanda { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-weight: 700; }
+.log-tanda.setor { background: var(--income-soft); color: var(--income); }
+.log-tanda.tarik { background: var(--expense-soft); color: var(--expense); }
+.log-utama { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; overflow-wrap: anywhere; }
+.log-hapus { flex: 0 0 auto; width: 28px; height: 28px; font-size: 1.1rem; }
 .filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 12px; }
 .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .filter-field > span { font-size: .75rem; font-weight: 600; color: var(--muted); }
@@ -272,7 +311,7 @@ select.input { appearance: auto; }
 .head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .link-btn { border: 0; background: none; color: var(--primary); font-size: .82rem; font-weight: 700; padding: 4px 0; cursor: pointer; }
 .search { display: block; margin-bottom: 12px; }
-/* Tombol pintasan di bawah panel saldo: Pindah Saldo dan Pindai Struk. */
+/* Tombol pintasan di bawah panel saldo: Pindah Saldo dan Foto Struk. */
 .quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .quick-actions .btn { min-width: 0; padding: 10px 8px; }
 /* Pindah saldo pada daftar transaksi: panah antara rekening asal dan tujuan, serta jumlah netral tanpa tanda + atau −. */
@@ -497,7 +536,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 <body>
 
 <header class="topbar">
-  <div class="brand"><img src="icons/icon-192.png" alt="">RANEL FINANCE</div>
+  <div class="brand"><img src="icons/icon-192.png" alt="">Ranel Finance</div>
   <span class="sync-dot" id="sync-dot" hidden>Sinkron</span>
 </header>
 
@@ -513,12 +552,17 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <div class="card sum pos-bg"><span class="sum-label">Pemasukan</span><span class="sum-value pos" id="sum-masuk">Rp 0</span></div>
       <div class="card sum neg-bg"><span class="sum-label">Pengeluaran</span><span class="sum-value neg" id="sum-keluar">Rp 0</span></div>
     </div>
-    <details class="card saldo-drop" id="saldo-drop">
+    <details class="card panel-lipat" id="saldo-drop">
       <summary><span><span class="small muted">Saldo seluruh waktu per</span><strong>Rekening &amp; Sumber Uang</strong></span></summary>
       <div class="grid grid-2">
         <div><h4>Per Rekening</h4><div id="saldo-rekening"></div></div>
         <div><h4>Per Sumber Uang</h4><div id="saldo-sumber"></div></div>
       </div>
+    </details>
+    <details class="card panel-lipat" id="target-drop">
+      <summary><span><span class="small muted">🎯 Target Tabungan</span><strong id="target-ringkas">Belum ada target</strong></span></summary>
+      <div class="target-list" id="target-list"></div>
+      <button type="button" class="btn btn-ghost" id="btn-target-tambah">＋ Tambah Target</button>
     </details>
     <div class="quick-actions">
       <button type="button" class="btn btn-ghost" id="btn-pindah">🔁 Pindah Saldo</button>
@@ -608,7 +652,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script (gratis, tanpa server). Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
       <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -627,7 +671,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
-        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>), baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
+        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>eWallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
@@ -636,7 +680,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Ekspor &amp; Cadangan</h2>
-      <p class="muted">Unduh seluruh transaksi untuk dibuka di Excel atau Google Sheets, atau pulihkan dari berkas cadangan.</p>
+      <p class="muted">Unduh seluruh transaksi untuk dibuka di Excel atau SpreadSheets, atau pulihkan dari berkas cadangan. Cadangan JSON juga memuat daftar rekening, sumber uang, dan target tabungan.</p>
       <div class="actions-row">
         <button class="btn btn-ghost" id="btn-export-xlsx">Ekspor Excel (.xlsx)</button>
         <button class="btn btn-ghost" id="btn-export-csv">Ekspor CSV</button>
@@ -669,7 +713,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Sumber Uang</h2>
-      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya; menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
       <div class="kat-list" id="sumber-list"></div>
       <form class="add-kategori" id="form-sumber">
         <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
@@ -831,6 +875,56 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <p id="ocr-error" style="color:var(--expense)"></p>
       <button type="button" class="btn btn-ghost" id="ocr-ulang2">Coba Gambar Lain</button>
     </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: TARGET TABUNGAN (TAMBAH / UBAH) ================= -->
+<div class="modal" id="modal-target" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tg-title">
+    <div class="sheet-head"><h2 id="tg-title">Target Tabungan Baru</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
+    <form id="form-target" novalidate>
+      <input type="hidden" id="tg-id">
+      <label class="field"><span>Nama target</span><input id="tg-nama" class="input" placeholder="Contoh: uang muka rumah" maxlength="80" autocomplete="off" required></label>
+      <!-- Jumlah target dan uang yang sudah terkumpul berdampingan supaya form pendek dan tombol Simpan terlihat tanpa menggulir pada ponsel.
+           Saat mengubah target, kolom kedua disembunyikan dan baris ini dibuat satu kolom (lihat bukaFormTarget). -->
+      <div class="row2" id="tg-baris-jumlah">
+        <label class="field"><span>Jumlah yang ingin dicapai (Rp)</span><input id="tg-target" class="input" inputmode="decimal" placeholder="0" autocomplete="off" required></label>
+        <label class="field" id="tg-awal-field"><span>Sudah terkumpul (Rp, opsional)</span><input id="tg-awal" class="input" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>Tenggat (opsional)</span><input id="tg-tenggat" class="input" type="date"></label>
+        <label class="field"><span>Sumber uang (opsional)</span><select id="tg-sumber" class="input"></select></label>
+      </div>
+      <label class="field"><span>Catatan (opsional)</span><input id="tg-catatan" class="input" placeholder="Contoh: cicilan setiap tanggal 1" maxlength="200"></label>
+      <p class="small muted" id="tg-hasil"></p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn btn-primary" id="tg-btn-simpan">Simpan</button>
+      </div>
+      <button type="button" class="btn btn-danger-text hidden" id="tg-btn-hapus" style="width:100%;margin-top:8px">Hapus target ini</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= MODAL: SETOR / TARIK TARGET TABUNGAN ================= -->
+<div class="modal" id="modal-target-dana" aria-hidden="true">
+  <div class="backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="td-title">
+    <div class="sheet-head"><h2 id="td-title">Setor ke Tabungan</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
+    <form id="form-target-dana" novalidate>
+      <input type="hidden" id="td-id">
+      <input type="hidden" id="td-aksi">
+      <p class="muted small" id="td-keterangan"></p>
+      <label class="field"><span>Jumlah (Rp)</span><input id="td-jumlah" class="input" inputmode="decimal" placeholder="0" autocomplete="off" required></label>
+      <div class="row2">
+        <label class="field"><span>Tanggal</span><input id="td-tanggal" class="input" type="date" required></label>
+        <label class="field"><span>Catatan (opsional)</span><input id="td-catatan" class="input" maxlength="200"></label>
+      </div>
+      <p class="small muted" id="td-hasil"></p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn btn-primary" id="td-btn-simpan">Simpan</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -1146,6 +1240,8 @@ function doPost(e) {
 // Kunci penyimpanan tetap memakai nama lama ("catatuang") agar data yang sudah tercatat tetap terbaca setelah aplikasi berganti nama.
 const TX_KEY = 'catatuang.tx.v1';
 const SET_KEY = 'catatuang.settings.v1';
+// Target tabungan baru ditambahkan setelah aplikasi berganti nama, jadi kuncinya memakai nama baru.
+const TARGET_KEY = 'ranel-finance.target.v1';
 const NAMA_APLIKASI = 'Ranel Finance';
 const APP_VERSION = '1.4';
 const KATEGORI_DEFAULT = {
@@ -1246,7 +1342,7 @@ function loadSettings() {
 }
 function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(S)); }
 // "masuk" dikenali dari beberapa sebutan (misalnya "Pemasukan" yang diketik langsung di spreadsheet); "transfer" (pindah saldo
-// antarrekening) dari "transfer", "pindah saldo", atau "mutasi"; selain itu dianggap pengeluaran.
+// antar rekening) dari "transfer", "pindah saldo", atau "mutasi"; selain itu dianggap pengeluaran.
 function jenisDari(v) {
   const s = String(v === null || v === undefined ? '' : v).replace(/[\s._-]+/g, ' ').trim();
   if (/^(?:transfer|pindah|mutasi)(?: saldo)?$/.test(s.toLowerCase())) return 'transfer';
@@ -1290,7 +1386,9 @@ const state = {
   filterRekening: '', filterSumber: '',
   chartMonths: 6, chartType: 'keluar', donutDim: 'kategori', trenDim: 'sumber', trenType: 'keluar', trenMonths: 6, reportMonth: monthKey(new Date()),
   editingId: null, pendingSumber: 'manual', deferredPrompt: null, confirmAction: null,
-  editDaftar: null, bulkSumber: '', bulkRekening: '' // baris daftar di Pengaturan yang sedang diganti namanya; pilihan pada kotak "transaksi lama"
+  editDaftar: null, bulkSumber: '', bulkRekening: '', // baris daftar di Pengaturan yang sedang diganti namanya; pilihan pada kotak "transaksi lama"
+  // target tabungan diisi setelah daftar sumber uang siap (lihat di bawah); target yang formnya terbuka; target yang riwayatnya terbuka
+  targets: [], targetEditingId: null, targetDanaId: null, targetRiwayatBuka: null
 };
 
 function kategoriList(jenis) { return KATEGORI_DEFAULT[jenis].concat((S.kategoriCustom && S.kategoriCustom[jenis]) || []); }
@@ -1315,6 +1413,9 @@ function rekeningSetelan() {
   return { tunai: bersihDaftar(r.tunai), nontunai: bersihDaftar(r.nontunai) };
 }
 const daftarSumberSetelan = () => bersihDaftar(S.sumberUang);
+// Target tabungan dibaca dari penyimpanan di sini, bukan di dalam "state" di atas: pembacaannya membakukan nama sumber uang
+// target dengan memakai daftarSumberSetelan, yang baru terdefinisi pada baris ini.
+state.targets = loadTargetTabungan();
 const semuaRekeningSetelan = () => { const r = rekeningSetelan(); return r.tunai.concat(r.nontunai); };
 // Nama pada daftar dipakai bila ejaannya hanya berbeda huruf besar/kecil, supaya "istri" dan "Istri" tidak terhitung sebagai dua sumber.
 function namaBaku(nama, daftar) {
@@ -1386,7 +1487,7 @@ function ringkasPerNama(tx, ambil, urutan, hitungPindah) {
 const ambilSumber = t => namaSumber(t), ambilRekening = t => t.rekening, ambilKelompok = t => labelKelompok[kelompokRekening(t.rekening)];
 // Transaksi yang rekeningnya termasuk dalam satu kelompok (tunai / non-tunai); ringkasPerNama hanya memakai daftar untuk urutan, bukan untuk menyaring.
 const txKelompokRekening = (tx, kelompok) => tx.filter(t => kelompokRekening(t.rekening) === kelompok);
-// Ringkasan per rekening dengan pindah saldo dihitung sebagai perpindahan antarrekening. Seluruh transaksi diringkas sekaligus
+// Ringkasan per rekening dengan pindah saldo dihitung sebagai perpindahan antar rekening. Seluruh transaksi diringkas sekaligus
 // (bukan per kelompok), lalu barisnya dipilih menurut kelompoknya: rekening tujuan harus ikut bertambah walaupun pindah saldonya
 // dicatat dari rekening kelompok lain.
 const ringkasRekening = tx => ringkasPerNama(tx, ambilRekening, semuaRekening(), true);
@@ -2790,7 +2891,7 @@ function rapikanHasilStruk(h, teks) {
 // Metode pembayaran menurut kata yang tercetak, dari yang paling khusus: nama dompet digital, QRIS, kartu, transfer, lalu tunai.
 function metodePembayaran(teks, h) {
   const t = String(teks || '').toLowerCase();
-  const dompet = [['gopay|go\s*pay', 'GoPay'], ['shopee\s*pay|shopeepay', 'ShopeePay'], ['\bovo\b', 'OVO'], ['link\s?aja', 'LinkAja'], ['\bsakuku\b', 'Sakuku'], ['isaku|is\s*aku', 'Isaku'], ['astra\s*pay', 'AstraPay'], ['\bdana\b', 'DANA'], ['e-?wallet|e-?money|dompet\s*digital', 'E-Wallet']];
+  const dompet = [['gopay|go\s*pay', 'GoPay'], ['shopee\s*pay|shopeepay', 'ShopeePay'], ['\bovo\b', 'OVO'], ['link\s?aja', 'LinkAja'], ['\bsakuku\b', 'Sakuku'], ['isaku|is\s*aku', 'Isaku'], ['astra\s*pay', 'AstraPay'], ['\bdana\b', 'DANA'], ['e-?wallet|e-?money|dompet\s*digital', 'Dana', 'GoPay']];
   for (const [re, nama] of dompet) if (new RegExp(re).test(t)) return nama;
   if (/qris|qr\s*-?\s*is|qr\s*code|scan\s*qr/.test(t)) return 'QRIS';
   if (/debit|kredit|credit|\bcard\b|visa|master\s*card|mastercard|\bjcb\b|\bchip\b|\bemv\b|appv|approval|trace|batch|\bmid\b|\btid\b|\bedc\b/.test(t)) {
@@ -2892,7 +2993,7 @@ function tampilkanHasilOcr(h) {
   elMutu.classList.toggle('rendah', !h.total || percaya < 60);
   const saran = $('#ocr-saran-pindah');
   saran.classList.toggle('hidden', !h.tarikTunai);
-  if (h.tarikTunai) $('#ocr-saran-teks').textContent = 'Struk ini tampaknya tarik tunai, bukan belanja, sehingga tepat dicatat sebagai Pindah Saldo dari ' + labelRekening(h.pindahDari || 'BCA', 'BRI', "Dana", 'GoPay') + ' ke ' + labelRekening(h.pindahKe || 'Tunai') + ' (bukan pengeluaran).';
+  if (h.tarikTunai) $('#ocr-saran-teks').textContent = 'Struk ini tampaknya tarik tunai, bukan belanja, sehingga tepat dicatat sebagai Pindah Saldo dari ' + labelRekening(h.pindahDari || 'BCA', 'BRI', 'Dana', 'GoPay') + ' ke ' + labelRekening(h.pindahKe || 'Tunai') + ' (bukan pengeluaran).';
   ocrStep('ocr-step-hasil');
 }
 
@@ -2994,7 +3095,7 @@ function pakaiOcrSebagaiPindah() {
   bukaFormPindah(null, { jumlah: h.total || 0, tanggal: h.tanggal || toISODate(new Date()), catatan: catatanOcr(h) || 'Tarik tunai', rekening: h.pindahDari, rekeningTujuan: h.pindahKe });
 }
 
-// ===================== BAGIAN 5: SINKRONISASI GOOGLE SHEETS, EKSPOR & IMPOR =====================
+// ===================== BAGIAN 5: SINKRONISASI SpreadSheets, EKSPOR & IMPOR =====================
 let sedangSinkron = null;
 let timerSinkron = null;
 
@@ -3006,7 +3107,7 @@ function setStatusBarisSinkron(mode, teks) {
   const terhubung = !!S.sheetUrl;
   dot.hidden = !terhubung;
   dot.className = 'sync-dot' + (mode === 'busy' ? ' busy' : mode === 'err' ? ' err' : terhubung ? ' ok' : '');
-  dot.textContent = mode === 'busy' ? 'Proses Sinkron' : mode === 'err' ? 'Sinkron gagal' : 'Berhasil Sinkron';
+  dot.textContent = mode === 'busy' ? 'Menyinkronkan' : mode === 'err' ? 'Sinkron gagal' : 'Tersinkron';
 }
 
 async function permintaanSheet(payload) {
@@ -3335,11 +3436,14 @@ function terapkanPengaturanCadangan(p) {
   if (sumber.length) S.sumberUang = sumber;
 }
 function eksporSemua(format) {
-  if (!state.tx.length) return toast('Belum ada transaksi untuk diekspor.');
+  // Berkas Excel dan CSV hanya memuat transaksi. Cadangan JSON juga memuat target tabungan, sehingga cadangan tetap dapat
+  // dibuat walaupun belum ada transaksi selama masih ada target.
+  if (format === 'json' && !state.tx.length && !state.targets.length) return toast('Belum ada transaksi atau target tabungan untuk diekspor.');
+  if (format !== 'json' && !state.tx.length) return toast('Belum ada transaksi untuk diekspor.');
   const data = urutkanTransaksi(state.tx).map(barisEkspor);
   if (format === 'xlsx') unduhBlob(buatXlsx(data, HEADERS, LEBAR, 'Transaksi'), SLUG_APLIKASI + '-transaksi.xlsx');
   else if (format === 'csv') unduhBlob(new Blob([keCSV(data, HEADERS)], { type: 'text/csv;charset=utf-8' }), SLUG_APLIKASI + '-transaksi.csv');
-  else unduhBlob(new Blob([JSON.stringify({ aplikasi: NAMA_APLIKASI, versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, pengaturan: pengaturanCadangan() }, null, 2)], { type: 'application/json' }), SLUG_APLIKASI + '-cadangan.json');
+  else unduhBlob(new Blob([JSON.stringify({ aplikasi: NAMA_APLIKASI, versi: APP_VERSION, diekspor: new Date().toISOString(), transaksi: state.tx, targetTabungan: state.targets, pengaturan: pengaturanCadangan() }, null, 2)], { type: 'application/json' }), SLUG_APLIKASI + '-cadangan.json');
   toast('Berkas ' + format.toUpperCase() + ' berhasil diunduh');
 }
 // Lembar Excel "Per Sumber Uang" / "Per Rekening": satu baris per nama dengan semua angka yang ditampilkan di laporan.
@@ -3382,8 +3486,8 @@ function eksporLaporan(format) {
     }))), []);
     unduhBlob(buatXlsxBanyak([
       { nama: 'Rincian', kolom, lebar: [12, 14, 24, 48, 20, 20, 16, 14, 14], baris: data },
-      { nama: 'Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
-      { nama: 'Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] }), true) },
+      { nama: 'Per Sumber Uang', kolom: kolomBagi, lebar: lebarBagi, baris: barisExcelBagi(key, ambilSumber, urutanSumber()) },
+      { nama: 'Per Rekening', kolom: ['kelompok'].concat(kolomBagi), lebar: [12].concat(lebarBagi), baris: barisExcelBagi(key, ambilRekening, semuaRekening(), o => ({ kelompok: labelKelompok[kelompokRekening(o.nama)] }), true) },
       { nama: 'Per Kategori', kolom: ['jenis', 'kategori', 'jumlah', 'porsi'], lebar: [14, 24, 14, 10], baris: kategori },
       { nama: 'Pindah Saldo', kolom: ['tanggal', 'catatan', 'rekeningAsal', 'rekeningTujuan', 'sumberUang', 'jumlah'], lebar: [12, 40, 20, 20, 16, 14], baris: pindah }
     ]), nama);
@@ -3459,19 +3563,361 @@ function imporBerkas(file) {
   if (!file) return;
   const baca = new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = gagal; r.readAsText(file); });
   baca.then(teks => {
-    let hasil;
+    let hasil, target = null;
     if (/\.json$/i.test(file.name)) {
       let obj;
       try { obj = JSON.parse(teks); } catch (e) { throw new Error('berkas JSON rusak atau bukan berkas cadangan ' + NAMA_APLIKASI + '.'); }
       const daftar = daftarCadangan(obj);
       if (!Array.isArray(daftar)) throw new Error('format cadangan JSON tidak dikenali.');
       if (!Array.isArray(obj) && obj.pengaturan) terapkanPengaturanCadangan(obj.pengaturan);
+      // Target tabungan dipulihkan hanya dari cadangan JSON yang memuatnya; berkas cadangan lama tidak mengubah target di perangkat.
+      if (!Array.isArray(obj) && Array.isArray(obj.targetTabungan)) target = terapkanTargetCadangan(obj.targetTabungan);
       hasil = gabungImpor(daftar, true);
     } else hasil = imporCSV(teks);
     simpanDanSegarkan();
     renderPengaturan();
-    toast('Impor selesai: ' + hasil.baru + ' transaksi baru, ' + hasil.diperbarui + ' diperbarui' + (hasil.gagal ? ', ' + hasil.gagal + ' baris dilewati karena tidak valid' : '') + '.');
+    const dipulihkan = target ? target.baru + target.diperbarui : 0;
+    toast('Impor selesai: ' + hasil.baru + ' transaksi baru, ' + hasil.diperbarui + ' diperbarui' + (hasil.gagal ? ', ' + hasil.gagal + ' baris dilewati karena tidak valid' : '') +
+      (dipulihkan ? ', ' + dipulihkan + ' target tabungan dipulihkan' : '') + '.');
   }).catch(err => toast('Impor gagal: ' + err.message, true));
+}
+
+// ===================== BAGIAN 7: TARGET TABUNGAN =====================
+// Target tabungan adalah rencana menabung untuk satu tujuan (misalnya uang muka rumah) beserta jumlah yang ingin dicapai.
+// Uang yang sudah disisihkan dicatat pada riwayat setor dan tarik tiap target, dan jumlah terkumpul selalu merupakan jumlah
+// seluruh riwayat itu. Target tidak mengubah catatan transaksi maupun saldo: uang yang disisihkan tetap milik pengguna dan
+// hanya ditandai untuk tujuan tertentu. Data target tersimpan di perangkat dan ikut di dalam cadangan JSON.
+
+// ---------- Penyimpanan ----------
+// Satu catatan riwayat: jumlah positif berarti setor, negatif berarti tarik.
+function normalisasiRiwayatTarget(r) {
+  if (!r || typeof r !== 'object') return null;
+  const tanggal = normalisasiTanggal(r.tanggal), jumlah = Math.round(parseAngka(r.jumlah) * 100) / 100;
+  if (!tanggal || !isFinite(jumlah) || !jumlah) return null;
+  return { id: String(r.id || uid()), tanggal, jumlah, catatan: String(r.catatan || '').slice(0, 200) };
+}
+function normalisasiTarget(t) {
+  if (!t || typeof t !== 'object') return null;
+  const nama = String(t.nama === null || t.nama === undefined ? '' : t.nama).trim().slice(0, 80).trim();
+  const target = parseAngka(t.target);
+  if (!nama || !isFinite(target) || target <= 0) return null;
+  const createdAt = Number(t.createdAt) || now();
+  return {
+    id: String(t.id || uid()),
+    nama,
+    target: Math.round(target * 100) / 100,
+    tenggat: normalisasiTanggal(t.tenggat) || '',
+    sumberUang: namaBaku(t.sumberUang, daftarSumberSetelan()),
+    catatan: String(t.catatan || '').slice(0, 200),
+    riwayat: (Array.isArray(t.riwayat) ? t.riwayat : []).map(normalisasiRiwayatTarget).filter(Boolean),
+    createdAt,
+    updatedAt: Number(t.updatedAt) || createdAt
+  };
+}
+function loadTargetTabungan() {
+  try { const arr = JSON.parse(localStorage.getItem(TARGET_KEY) || '[]'); return Array.isArray(arr) ? arr.map(normalisasiTarget).filter(Boolean) : []; }
+  catch (e) { return []; }
+}
+function saveTargetTabungan() {
+  try { localStorage.setItem(TARGET_KEY, JSON.stringify(state.targets)); }
+  catch (e) { toast('Penyimpanan lokal penuh; data target tabungan belum tersimpan.', true); }
+}
+
+// ---------- Perhitungan ----------
+const terkumpulTarget = t => t.riwayat.reduce((a, r) => a + r.jumlah, 0);
+// Persentase capaian: perbandingan uang yang terkumpul dengan jumlah targetnya. Bisa melebihi 100 bila terkumpul melebihi target.
+function persenTarget(t) { return t.target > 0 ? Math.max(0, terkumpulTarget(t)) / t.target * 100 : 0; }
+// Teks persentase untuk tampilan: dibulatkan ke satu angka desimal (tanpa ",0"). Capaian yang belum genap tetap ditulis
+// kurang dari 100 (misalnya "99,9%"), dan capaian di bawah 1% ditulis "<1%".
+function teksPersen(terkumpul, target) {
+  if (!(target > 0) || terkumpul <= 0) return '0%';
+  const p = Math.round(terkumpul / target * 1000) / 10;
+  if (p === 0) return '<1%';
+  if (terkumpul < target && p >= 100) return '99,9%';
+  return p.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+}
+// Keterangan sisa menuju target: sisa uang, tenggat (berapa hari lagi atau sudah lewat), dan rata-rata yang perlu disisihkan
+// tiap bulan agar target tercapai tepat pada tenggatnya.
+function keteranganTenggat(t, hariIni) {
+  const terkumpul = terkumpulTarget(t), sisa = Math.max(0, t.target - terkumpul);
+  if (sisa <= 0) return t.tenggat ? 'Tercapai · tenggat ' + fmtTanggal(t.tenggat) : 'Tercapai';
+  let teks = 'Sisa ' + fmtUang(sisa);
+  if (!t.tenggat) return teks;
+  const hari = Math.round((parseISO(t.tenggat) - parseISO(hariIni || toISODate(new Date()))) / 86400000);
+  if (hari > 0) return teks + ' · ' + hari + ' hari lagi (' + fmtTanggal(t.tenggat) + ') · perlu ±' + ringkas(sisa / (hari / 30.44)) + ' per bulan';
+  if (hari === 0) return teks + ' · tenggat hari ini';
+  return teks + ' · tenggat ' + -hari + ' hari lalu (' + fmtTanggal(t.tenggat) + ')';
+}
+
+// ---------- Ubah data ----------
+function simpanTargetDanSegarkan() { saveTargetTabungan(); renderTarget(); }
+// "awal" (bila lebih dari 0) dicatat sebagai satu catatan "Saldo awal", sehingga pengguna yang sudah menabung sebelum
+// memakai aplikasi dapat langsung mengisikan jumlah yang sudah terkumpul.
+function tambahTarget(data, awal) {
+  const ts = now();
+  const t = normalisasiTarget(Object.assign({}, data, { id: uid(), riwayat: [], createdAt: ts, updatedAt: ts }));
+  if (!t) return null;
+  if (awal > 0) t.riwayat.push(normalisasiRiwayatTarget({ id: uid(), tanggal: toISODate(new Date()), jumlah: awal, catatan: 'Saldo awal' }));
+  state.targets.push(t);
+  simpanTargetDanSegarkan();
+  return t;
+}
+function ubahTarget(id, data) {
+  const i = state.targets.findIndex(t => t.id === id);
+  if (i < 0) return null;
+  const t = normalisasiTarget(Object.assign({}, state.targets[i], data, { id, updatedAt: now() }));
+  if (!t) return null;
+  state.targets[i] = t;
+  simpanTargetDanSegarkan();
+  return t;
+}
+function hapusTarget(id) {
+  if (!state.targets.some(t => t.id === id)) return;
+  state.targets = state.targets.filter(t => t.id !== id);
+  if (state.targetRiwayatBuka === id) state.targetRiwayatBuka = null;
+  simpanTargetDanSegarkan();
+}
+// Menambah satu catatan setor (jumlah positif) atau tarik (jumlah negatif). Penarikan ditolak bila melebihi uang yang sudah
+// terkumpul pada target itu, sehingga jumlah terkumpul tidak pernah menjadi negatif.
+function tambahRiwayatTarget(id, data) {
+  const t = state.targets.find(x => x.id === id);
+  if (!t) return null;
+  const r = normalisasiRiwayatTarget(Object.assign({ id: uid() }, data));
+  if (!r || Math.round((terkumpulTarget(t) + r.jumlah) * 100) < 0) return null;
+  t.riwayat.push(r);
+  t.updatedAt = now();
+  simpanTargetDanSegarkan();
+  return r;
+}
+function hapusRiwayatTarget(id, riwayatId) {
+  const t = state.targets.find(x => x.id === id);
+  if (!t || !t.riwayat.some(r => r.id === riwayatId)) return;
+  t.riwayat = t.riwayat.filter(r => r.id !== riwayatId);
+  t.updatedAt = now();
+  simpanTargetDanSegarkan();
+}
+// Mengganti nama sebuah sumber uang pada semua target yang memakainya (dipakai saat pengguna mengganti nama di Pengaturan).
+function gantiNamaSumberTarget(lama, baru) {
+  let berubah = 0;
+  state.targets = state.targets.map(t => {
+    if (!t.sumberUang || t.sumberUang.toLowerCase() !== lama.toLowerCase()) return t;
+    berubah++;
+    return Object.assign({}, t, { sumberUang: baru, updatedAt: now() });
+  });
+  if (berubah) simpanTargetDanSegarkan();
+  return berubah;
+}
+// Memulihkan target tabungan dari cadangan JSON: target baru ditambahkan; target yang sudah ada di perangkat diganti hanya
+// bila salinan di cadangan lebih baru. Baris yang tidak sah dilewati.
+function terapkanTargetCadangan(daftar) {
+  const hasil = { baru: 0, diperbarui: 0, gagal: 0 };
+  if (!Array.isArray(daftar)) return hasil;
+  daftar.forEach(d => {
+    const t = normalisasiTarget(d);
+    if (!t) { hasil.gagal++; return; }
+    const i = state.targets.findIndex(x => x.id === t.id);
+    if (i < 0) { state.targets.push(t); hasil.baru++; }
+    else if (t.updatedAt > state.targets[i].updatedAt) { state.targets[i] = t; hasil.diperbarui++; }
+  });
+  saveTargetTabungan();
+  return hasil;
+}
+
+// ---------- Tampilan pada Beranda ----------
+function htmlTarget(t) {
+  const terkumpul = terkumpulTarget(t), penuh = terkumpul >= t.target, persen = persenTarget(t), lebar = Math.min(100, persen);
+  const aksi = '<div class="target-aksi">' +
+    '<button type="button" class="btn btn-ghost btn-sm" data-target="setor" data-id="' + esc(t.id) + '">＋ Setor</button>' +
+    (terkumpul > 0 ? '<button type="button" class="btn btn-ghost btn-sm" data-target="tarik" data-id="' + esc(t.id) + '">− Tarik</button>' : '') +
+    '<button type="button" class="btn btn-ghost btn-sm" data-target="ubah" data-id="' + esc(t.id) + '">Ubah</button></div>';
+  // Catatan terbaru ditampilkan lebih dahulu; catatan bertanggal sama mengikuti urutan pencatatannya.
+  const riwayat = t.riwayat.slice().reverse().sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const log = riwayat.map(r => {
+    const setor = r.jumlah > 0;
+    return '<li><span class="log-tanda ' + (setor ? 'setor' : 'tarik') + '">' + (setor ? '＋' : '−') + '</span>' +
+      '<span class="log-utama"><strong>' + fmtUang(Math.abs(r.jumlah)) + '</strong> <span class="small muted">' + fmtTanggal(r.tanggal) + (r.catatan ? ' · ' + esc(r.catatan) : '') + '</span></span>' +
+      '<button type="button" class="icon-btn log-hapus" data-target="hapus-riwayat" data-id="' + esc(t.id) + '" data-riwayat="' + esc(r.id) + '" aria-label="Hapus catatan ' + (setor ? 'setor' : 'tarik') + ' ini">×</button></li>';
+  }).join('');
+  return '<div class="target-item' + (penuh ? ' selesai' : '') + '" data-id="' + esc(t.id) + '">' +
+    '<div class="target-atas"><span class="target-nama">' + esc(t.nama) + '</span>' +
+    (t.sumberUang ? '<span class="dot" style="background:' + warnaSumber(t.sumberUang) + '"></span><span class="small muted target-sumber">' + esc(t.sumberUang) + '</span>' : '') +
+    '<span class="target-persen">' + esc(teksPersen(terkumpul, t.target)) + '</span></div>' +
+    (t.catatan ? '<div class="small muted target-catatan">' + esc(t.catatan) + '</div>' : '') +
+    '<div class="target-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(lebar * 10) / 10 + '" aria-label="Capaian ' + esc(t.nama) + '">' +
+    '<div class="target-isi' + (persen > 0 ? ' ada' : '') + '" style="width:' + lebar + '%"></div></div>' +
+    '<div class="target-jumlah"><strong>' + fmtUang(terkumpul) + '</strong><span class="muted">dari ' + fmtUang(t.target) + '</span>' + (penuh ? '<span class="target-badge">Tercapai</span>' : '') + '</div>' +
+    '<div class="small muted target-sisa">' + esc(keteranganTenggat(t)) + '</div>' + aksi +
+    '<details class="target-riwayat"' + (state.targetRiwayatBuka === t.id ? ' open' : '') + '><summary class="link-btn">Riwayat (' + t.riwayat.length + ')</summary>' +
+    (log ? '<ul class="target-log">' + log + '</ul>' : '') + '</details></div>';
+}
+// Daftar target diurutkan menurut waktu pembuatannya. Baris judul panel merangkum capaian keseluruhan: jumlah target dan
+// persentase uang yang terkumpul terhadap seluruh jumlah target.
+function renderTarget() {
+  const daftar = state.targets.slice().sort((a, b) => a.createdAt - b.createdAt || a.nama.localeCompare(b.nama));
+  const totalTarget = daftar.reduce((a, t) => a + t.target, 0), totalTerkumpul = daftar.reduce((a, t) => a + Math.max(0, terkumpulTarget(t)), 0);
+  const tercapai = daftar.filter(t => terkumpulTarget(t) >= t.target).length;
+  $('#target-ringkas').textContent = daftar.length
+    ? daftar.length + ' target · ' + teksPersen(totalTerkumpul, totalTarget) + ' keseluruhan' + (tercapai ? ' · ' + tercapai + ' tercapai' : '')
+    : 'Belum ada target';
+  $('#target-list').innerHTML = daftar.length ? daftar.map(htmlTarget).join('')
+    : '<p class="muted small target-kosong">Belum ada target tabungan. Tekan "Tambah Target" untuk membuat yang pertama.</p>';
+}
+
+// ---------- Form target (tambah dan ubah) ----------
+function isiOpsiSumberTarget(nilai) {
+  const daftar = daftarSumberSetelan();
+  let html = '<option value="">Tidak ditentukan</option>' + daftar.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  // Sumber uang yang sudah dihapus dari daftar Pengaturan tetap ditampilkan sebagai pilihan agar nilainya tidak berubah tanpa disadari.
+  if (nilai && !daftar.includes(nilai)) html += '<option value="' + esc(nilai) + '">' + esc(nilai) + '</option>';
+  $('#tg-sumber').innerHTML = html;
+  $('#tg-sumber').value = nilai || '';
+}
+function bukaFormTarget(id) {
+  const t = id ? state.targets.find(x => x.id === id) : null;
+  state.targetEditingId = t ? t.id : null;
+  $('#tg-title').textContent = t ? 'Ubah Target Tabungan' : 'Target Tabungan Baru';
+  $('#tg-id').value = t ? t.id : '';
+  $('#tg-nama').value = t ? t.nama : '';
+  $('#tg-target').value = t ? Number(t.target).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '';
+  $('#tg-tenggat').value = t ? t.tenggat : '';
+  isiOpsiSumberTarget(t ? t.sumberUang : '');
+  // Jumlah yang sudah terkumpul hanya diisi saat membuat target; setelah itu diubah lewat setor dan tarik.
+  // Kolomnya disembunyikan saat mengubah target, dan barisnya dibuat satu kolom supaya kolom jumlah target memenuhi lebar.
+  $('#tg-awal').value = '';
+  $('#tg-awal-field').classList.toggle('hidden', !!t);
+  $('#tg-baris-jumlah').classList.toggle('satu-kolom', !!t);
+  $('#tg-catatan').value = t ? t.catatan : '';
+  $('#tg-btn-hapus').classList.toggle('hidden', !t);
+  bukaModal('modal-target');
+  perbaruiPratinjauTarget();
+}
+// Keterangan di bawah form target: capaian menurut isian form (jumlah target dan, saat membuat target baru, jumlah yang sudah terkumpul).
+function perbaruiPratinjauTarget() {
+  const el = $('#tg-hasil');
+  if (!el) return;
+  const target = parseAngka($('#tg-target').value);
+  const sekarang = state.targets.find(x => x.id === state.targetEditingId);
+  const terkumpul = sekarang ? terkumpulTarget(sekarang) : Math.max(0, parseAngka($('#tg-awal').value) || 0);
+  if (!isFinite(target) || target <= 0) { el.textContent = ''; return; }
+  el.textContent = 'Capaian: ' + fmtUang(terkumpul) + ' dari ' + fmtUang(target) + ' (' + teksPersen(terkumpul, target) + ').' + (terkumpul < target ? ' Sisa ' + fmtUang(target - terkumpul) + '.' : '');
+}
+function simpanFormTarget(e) {
+  e.preventDefault();
+  const nama = $('#tg-nama').value.trim(), target = parseAngka($('#tg-target').value);
+  if (!nama) return toast('Isi nama target tabungan.', true);
+  if (!isFinite(target) || target <= 0) return toast('Isi jumlah yang ingin dicapai dengan angka lebih dari 0.', true);
+  const tenggat = normalisasiTanggal($('#tg-tenggat').value);
+  if ($('#tg-tenggat').value && !tenggat) return toast('Tanggal tenggat belum valid.', true);
+  const data = { nama, target, tenggat: tenggat || '', sumberUang: $('#tg-sumber').value, catatan: $('#tg-catatan').value.trim() };
+  const id = state.targetEditingId;
+  if (id) {
+    ubahTarget(id, data);
+    tutupModal('modal-target');
+    toast('Target tabungan diperbarui');
+    return;
+  }
+  const awal = parseAngka($('#tg-awal').value);
+  if ($('#tg-awal').value.trim() && (!isFinite(awal) || awal < 0)) return toast('Isi jumlah yang sudah terkumpul dengan angka 0 atau lebih.', true);
+  const t = tambahTarget(data, isFinite(awal) ? awal : 0);
+  if (!t) return toast('Target tabungan belum dapat disimpan. Periksa isian form.', true);
+  tutupModal('modal-target');
+  toast('Target "' + t.nama + '" dibuat · ' + teksPersen(terkumpulTarget(t), t.target));
+}
+
+// ---------- Form setor dan tarik ----------
+function bukaFormTargetDana(id, aksi) {
+  const t = state.targets.find(x => x.id === id);
+  if (!t) return;
+  state.targetDanaId = id;
+  $('#td-id').value = id;
+  $('#td-aksi').value = aksi;
+  $('#td-title').textContent = aksi === 'tarik' ? 'Tarik dari Tabungan' : 'Setor ke Tabungan';
+  $('#td-keterangan').textContent = 'Target "' + t.nama + '": sudah terkumpul ' + fmtUang(terkumpulTarget(t)) + ' dari ' + fmtUang(t.target) +
+    ' (' + teksPersen(terkumpulTarget(t), t.target) + '). Setoran dan penarikan tidak mengubah catatan transaksi atau saldo.';
+  $('#td-jumlah').value = '';
+  $('#td-tanggal').value = toISODate(new Date());
+  $('#td-catatan').value = '';
+  bukaModal('modal-target-dana');
+  perbaruiPratinjauTargetDana();
+}
+// Keterangan di bawah form setor/tarik: jumlah terkumpul dan persentasenya setelah isian form disimpan.
+function perbaruiPratinjauTargetDana() {
+  const el = $('#td-hasil'), t = state.targets.find(x => x.id === state.targetDanaId);
+  if (!el || !t) return;
+  const jumlah = Math.abs(parseAngka($('#td-jumlah').value)), terkumpul = terkumpulTarget(t), tarik = $('#td-aksi').value === 'tarik';
+  const sesudah = terkumpul + (isFinite(jumlah) ? (tarik ? -jumlah : jumlah) : 0);
+  el.textContent = 'Setelah disimpan: ' + fmtUang(sesudah) + ' terkumpul (' + teksPersen(sesudah, t.target) + ').' +
+    (tarik && isFinite(jumlah) && jumlah > terkumpul ? ' Jumlah tarik melebihi uang yang sudah terkumpul.' : '');
+}
+function simpanFormTargetDana(e) {
+  e.preventDefault();
+  const t = state.targets.find(x => x.id === state.targetDanaId);
+  if (!t) return tutupModal('modal-target-dana');
+  const tarik = $('#td-aksi').value === 'tarik', jumlah = parseAngka($('#td-jumlah').value), tanggal = normalisasiTanggal($('#td-tanggal').value);
+  if (!isFinite(jumlah) || jumlah <= 0) return toast('Isi jumlah dengan angka lebih dari 0.', true);
+  if (!tanggal) return toast('Tanggal belum valid.', true);
+  if (tarik && jumlah > terkumpulTarget(t)) return toast('Jumlah tarik melebihi uang yang sudah terkumpul (' + fmtUang(terkumpulTarget(t)) + ').', true);
+  const r = tambahRiwayatTarget(t.id, { tanggal, jumlah: tarik ? -jumlah : jumlah, catatan: $('#td-catatan').value.trim() });
+  if (!r) return toast('Perubahan belum dapat disimpan.', true);
+  tutupModal('modal-target-dana');
+  toast((tarik ? 'Ditarik ' : 'Disetor ') + fmtUang(jumlah) + (tarik ? ' dari ' : ' ke ') + '"' + t.nama + '" · ' + teksPersen(terkumpulTarget(t), t.target));
+}
+
+// ---------- Data contoh ----------
+// Tiga target contoh ditambahkan bersama data contoh, hanya bila belum ada target agar target milik pengguna tidak tertimpa.
+function tambahTargetContoh() {
+  if (state.targets.length) return 0;
+  const tahun = new Date().getFullYear();
+  const tanggal = (y, b, h) => y + '-' + pad2(b) + '-' + pad2(h);
+  const catatan = (y, b, h, jumlah, ket) => normalisasiRiwayatTarget({ id: uid(), tanggal: tanggal(y, b, h), jumlah, catatan: ket });
+  const bulanLalu = mundur => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - mundur); return d; };
+  const contoh = [
+    { nama: 'DP Rumah', target: 100000000, tenggat: tanggal(tahun + 2, 12, 31), sumberUang: 'Suami', catatan: 'Uang muka rumah pertama',
+      riwayat: [catatan(bulanLalu(5).getFullYear(), bulanLalu(5).getMonth() + 1, 5, 20000000, 'Saldo awal'), catatan(bulanLalu(2).getFullYear(), bulanLalu(2).getMonth() + 1, 1, 2500000, 'Setoran bulanan'), catatan(bulanLalu(1).getFullYear(), bulanLalu(1).getMonth() + 1, 1, 2500000, 'Setoran bulanan')] },
+    { nama: 'Liburan Keluarga', target: 15000000, tenggat: tanggal(tahun + 1, 6, 30), sumberUang: 'Istri', catatan: '',
+      riwayat: [catatan(bulanLalu(4).getFullYear(), bulanLalu(4).getMonth() + 1, 10, 6000000, 'Saldo awal'), catatan(bulanLalu(1).getFullYear(), bulanLalu(1).getMonth() + 1, 10, 3000000, 'Setoran')] },
+    { nama: 'Dana Darurat', target: 30000000, tenggat: '', sumberUang: '', catatan: 'Biaya hidup 6 bulan',
+      riwayat: [catatan(bulanLalu(6).getFullYear(), bulanLalu(6).getMonth() + 1, 15, 12000000, 'Saldo awal'), catatan(bulanLalu(3).getFullYear(), bulanLalu(3).getMonth() + 1, 15, 18000000, 'Setoran')] }
+  ];
+  const ts = now();
+  contoh.forEach((c, i) => {
+    const t = normalisasiTarget(Object.assign({}, c, { id: uid(), createdAt: ts + i, updatedAt: ts + i }));
+    if (t) state.targets.push(t);
+  });
+  saveTargetTabungan();
+  renderTarget();
+  return state.targets.length;
+}
+
+function pasangEventTarget() {
+  $('#btn-target-tambah').addEventListener('click', () => bukaFormTarget(null));
+  $('#target-list').addEventListener('click', e => {
+    const summary = e.target.closest('summary');
+    // Riwayat yang dibuka tetap terbuka walaupun daftar digambar ulang setelah ada perubahan.
+    if (summary) { const d = summary.closest('details'); state.targetRiwayatBuka = d && !d.open ? summary.closest('.target-item').dataset.id : null; return; }
+    const b = e.target.closest('[data-target]');
+    if (!b) return;
+    const id = b.dataset.id, t = state.targets.find(x => x.id === id);
+    if (b.dataset.target === 'setor' || b.dataset.target === 'tarik') bukaFormTargetDana(id, b.dataset.target);
+    else if (b.dataset.target === 'ubah') bukaFormTarget(id);
+    else if (b.dataset.target === 'hapus-riwayat' && t) {
+      const r = t.riwayat.find(x => x.id === b.dataset.riwayat);
+      if (!r) return;
+      konfirmasi('Hapus catatan ini?', 'Catatan ' + (r.jumlah > 0 ? 'setor ' : 'tarik ') + fmtUang(Math.abs(r.jumlah)) + ' pada ' + fmtTanggal(r.tanggal) + ' dihapus dari riwayat "' + t.nama +
+        '". Jumlah terkumpul target ikut berubah; transaksi dan saldo tidak berubah.', () => { hapusRiwayatTarget(id, r.id); toast('Catatan riwayat dihapus'); }, 'Ya, Hapus');
+    }
+  });
+  $('#form-target').addEventListener('submit', simpanFormTarget);
+  $('#form-target-dana').addEventListener('submit', simpanFormTargetDana);
+  $('#tg-btn-hapus').addEventListener('click', () => {
+    const t = state.targets.find(x => x.id === state.targetEditingId);
+    if (!t) return;
+    konfirmasi('Hapus target ini?', 'Target "' + t.nama + '" beserta riwayat setor dan tariknya dihapus. Transaksi dan saldo tidak berubah.', () => {
+      hapusTarget(t.id); tutupModal('modal-target'); toast('Target "' + t.nama + '" dihapus');
+    }, 'Ya, Hapus');
+  });
+  ['#tg-target', '#tg-awal'].forEach(sel => $(sel).addEventListener('input', perbaruiPratinjauTarget));
+  $('#td-jumlah').addEventListener('input', perbaruiPratinjauTargetDana);
 }
 
 // ===================== BAGIAN 6: PENGATURAN, TEMA, PWA, INISIALISASI =====================
@@ -3564,6 +4010,8 @@ function gantiNamaDaftar(jenis, data, baru) {
     S.sumberUang = daftarSumberSetelan().map(x => x === lama ? baru : x);
     if (S.sumberUangTerakhir === lama) S.sumberUangTerakhir = baru;
     berubah = gantiNamaTx(t => t.sumberUang, x => ({ sumberUang: x }), lama, baru);
+    // Nama sumber uang pada target tabungan ikut diganti, tetapi tidak ikut dihitung sebagai transaksi.
+    gantiNamaSumberTarget(lama, baru);
     if (state.filterSumber === lama) state.filterSumber = baru;
   }
   state.editDaftar = null;
@@ -3617,7 +4065,7 @@ function renderPengaturan() {
   tampilkanPeringatanSkrip();
 }
 
-function renderSemua() { renderBeranda(); renderGrafik(); renderLaporan(); renderPengaturan(); }
+function renderSemua() { renderBeranda(); renderGrafik(); renderLaporan(); renderPengaturan(); renderTarget(); }
 
 function tampilView(nama) {
   state.view = nama;
@@ -3636,19 +4084,19 @@ function muatDataContoh() {
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
     { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
-    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'Dana', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BCA', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'BRI', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'GoPay', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', rekening: 'Tunai', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' },
-    // Pindah saldo: uang berpindah antarrekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
+    // Pindah saldo: uang berpindah antar rekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
     // (setor tunai) hanya pada sebagian bulan.
-    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'GoPay', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang e-wallet', rekening: 'BRI', rekeningTujuan: 'Dana', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
+    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang Dana', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke BCA', rekening: 'Tunai', rekeningTujuan: 'Rekening Bank', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
@@ -3662,8 +4110,9 @@ function muatDataContoh() {
     });
   }
   state.tx = state.tx.concat(hasil.filter(Boolean));
+  const jumlahTarget = tambahTargetContoh();
   simpanDanSegarkan();
-  toast(hasil.length + ' transaksi contoh untuk 6 bulan terakhir ditambahkan.');
+  toast(hasil.length + ' transaksi contoh untuk 6 bulan terakhir ditambahkan.' + (jumlahTarget ? ' Juga ' + jumlahTarget + ' target tabungan contoh.' : ''));
 }
 
 function pasangPWA() {
@@ -3830,11 +4279,12 @@ function pasangEvent() {
     if (!state.tx.length) return muatDataContoh();
     konfirmasi('Tambah data contoh?', 'Transaksi contoh untuk 6 bulan akan ditambahkan ke data yang sudah ada.', muatDataContoh, 'Tambah');
   });
-  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi di perangkat ini akan dihapus. Data Spreadsheet tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan akan disinkronkan.', () => {
+  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi dan target tabungan di perangkat ini akan dihapus. Spreadsheet SpreadSheets tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan transaksi akan disinkronkan.', () => {
     const masihTerhubung = !!S.sheetUrl;
     if (masihTerhubung) state.tx.forEach(t => { S.tombstones[t.id] = now(); });
     state.tx = [];
-    saveTx(); saveSettings(); renderSemua();
+    state.targets = []; state.targetRiwayatBuka = null;
+    saveTx(); saveTargetTabungan(); saveSettings(); renderSemua();
     if (masihTerhubung) sinkronisasi(false);
     toast('Semua data di perangkat ini dihapus');
   }, 'Hapus Semua'));
@@ -3854,6 +4304,7 @@ function pasangEvent() {
   }));
 
   // Modal, keyboard, siklus aplikasi
+  pasangEventTarget();
   document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) tutupModal(c.closest('.modal').id); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSemuaModal(); });
   $('#confirm-ok').addEventListener('click', () => { const a = state.confirmAction; state.confirmAction = null; tutupModal('modal-confirm'); if (a) a(); });
