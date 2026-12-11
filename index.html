@@ -536,7 +536,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 <body>
 
 <header class="topbar">
-  <div class="brand"><img src="icons/icon-192.png" alt="">Ranel Finance</div>
+  <div class="brand"><img src="icons/icon-192.png" alt="">RANEL FINANCE</div>
   <span class="sync-dot" id="sync-dot" hidden>Sinkron</span>
 </header>
 
@@ -3107,7 +3107,7 @@ function setStatusBarisSinkron(mode, teks) {
   const terhubung = !!S.sheetUrl;
   dot.hidden = !terhubung;
   dot.className = 'sync-dot' + (mode === 'busy' ? ' busy' : mode === 'err' ? ' err' : terhubung ? ' ok' : '');
-  dot.textContent = mode === 'busy' ? 'Menyinkronkan' : mode === 'err' ? 'Sinkron gagal' : 'Tersinkron';
+  dot.textContent = mode === 'busy' ? 'Proses Sinkron' : mode === 'err' ? 'Sinkron gagal' : 'Berhasil Sinkron';
 }
 
 async function permintaanSheet(payload) {
