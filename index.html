@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ranel Finance">
-<title>Ranel Finance</title>
+<title>Ranel Finance – Pencatat Keuangan</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -303,6 +303,30 @@ select.input { appearance: auto; }
 .log-tanda.tarik { background: var(--expense-soft); color: var(--expense); }
 .log-utama { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; overflow-wrap: anywhere; }
 .log-hapus { flex: 0 0 auto; width: 28px; height: 28px; font-size: 1.1rem; }
+/* Rincian target tabungan pada Laporan: ringkasan keseluruhan, lalu tiap target dengan bilah kemajuan dan kotak-kotak angka.
+ * Kotak angka disusun mengikuti lebar layar (empat kolom di desktop, dua di ponsel, satu di bawah 360 px), dan nilai yang panjang
+ * boleh berpindah baris supaya tidak pernah melewati tepi kartu. */
+.tg-ringkas { padding: 10px 12px; margin-bottom: 4px; border: 1px dashed var(--border); border-radius: 10px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.tg-item { padding: 14px 0 4px; border-bottom: 1px solid var(--border); }
+.tg-item:last-child { border-bottom: 0; padding-bottom: 14px; }
+.tg-atas { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tg-nama { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.tg-persen { flex: 0 0 auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tg-item.tercapai .tg-persen { color: var(--income); }
+.tg-meta { margin: 2px 0 8px; overflow-wrap: anywhere; }
+.tg-item .target-bar { margin: 0; }
+.tg-item.tercapai .target-isi { background: var(--income); }
+.tg-angka { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.tg-sel { min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.tg-sel dt { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.tg-sel dd { margin: 3px 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-sel dd.pos { color: var(--income); }
+.tg-label { margin-top: 12px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.tg-rata { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tg-cat, .tg-bulan { margin: 10px 0 0; overflow-wrap: anywhere; }
+.tg-bulan { padding-bottom: 10px; }
+@media (max-width: 639px) { .tg-angka { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tg-rata .tg-sel:last-child { grid-column: 1 / -1; } }
+@media (max-width: 359px) { .tg-angka, .tg-rata { grid-template-columns: minmax(0, 1fr); } }
 .filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 12px; }
 .filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .filter-field > span { font-size: .75rem; font-weight: 600; color: var(--muted); }
@@ -642,6 +666,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
     </div>
     <div class="card"><h3>5 Pengeluaran Terbesar</h3><ol class="top-list" id="report-top"></ol></div>
     <div class="card"><h3>Pindah Saldo Bulan Ini</h3><p class="muted small" style="margin-top:0">Perpindahan uang antar rekening. Tidak dihitung sebagai pemasukan atau pengeluaran.</p><div id="report-pindah"></div></div>
+    <div class="card"><h3>Rincian Target Tabungan</h3><p class="muted small" style="margin-top:0">Keadaan setiap target sampai hari ini. Rata-rata dihitung dari setoran dan penarikan setelah catatan "Saldo awal", dibagi lama hari sejak catatan pertama target.</p><div id="report-target"></div></div>
     <div class="card"><h3>Rincian Transaksi</h3><div class="table-wrap"><table id="report-table">
       <thead><tr><th>Tanggal</th><th>Kategori</th><th>Catatan</th><th>Rekening</th><th>Sumber Uang</th><th class="num">Jumlah</th></tr></thead>
       <tbody></tbody><tfoot></tfoot>
@@ -652,9 +677,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script: transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
-      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet serta kemunculan transaksi yang ditambahkan langsung di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -669,10 +694,11 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
           <li>Klik <b>Deploy → Deployment baru → Aplikasi web</b>. Isi <i>Jalankan sebagai</i>: <b>Saya</b>, dan <i>Siapa saja yang memiliki akses</i>: <b>Siapa saja</b>. Setelah menyetujui izin, klik <b>Salin</b> di bawah <b>URL</b> aplikasi web, lalu tempel ke kolom di atas.</li>
         </ol>
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
-        <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
+        <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Setiap target tabungan juga mendapat halaman sendiri di spreadsheet. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
         <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>eWallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
+        <p class="small muted">Target tabungan tersimpan di spreadsheet, masing-masing pada halaman sendiri yang dinamai mengikuti nama targetnya (misalnya <code>DP Rumah</code>). Pada halaman itu, baris 2 sampai 9 memuat keterangan target (nama, jumlah target, tenggat, sumber uang, catatan); di sebelahnya tertera jumlah yang sudah terkumpul, kekurangan, persentase, dan status "Tercapai", yang dihitung otomatis dari tabel riwayat di bawahnya. Keterangan target dan baris riwayat boleh diubah langsung di spreadsheet: ubah isinya, atau tambahkan baris kosong di bawah tabel dengan isi tanggal, <code>setor</code> atau <code>tarik</code> pada kolom jenis, jumlah (tanpa tanda negatif), dan catatan. Perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Target baru juga dapat dibuat dengan menyalin halaman target lama lalu mengubah keterangan dan riwayatnya. Menghapus target tetap dilakukan dari aplikasi, karena halaman target yang dihapus di spreadsheet akan dibuat ulang. Jangan mengubah sel identitas target (B2) maupun judul tabel pada baris ke-12.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
       </details>
@@ -713,7 +739,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Sumber Uang</h2>
-      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya; menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
       <div class="kat-list" id="sumber-list"></div>
       <form class="add-kategori" id="form-sumber">
         <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
@@ -746,7 +772,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button class="btn btn-danger-text" id="btn-reset">Hapus Semua Data</button>
       </div>
       <p class="muted small" id="install-hint" style="margin-top:12px">Untuk memasang: di Chrome/Edge buka menu browser → <b>Instal aplikasi</b> atau <b>Tambahkan ke Layar Utama</b>; di Safari iPhone: <b>Bagikan → Ke Layar Utama</b>.</p>
-      <p class="muted small">Ranel Finance versi <span id="app-version"></span>. Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
+      <p class="muted small">Ranel Finance versi <span id="app-version"></span> Data transaksi tersimpan di browser perangkat ini. OCR struk diproses di perangkat, gambar struk tidak diunggah ke mana pun.</p>
     </div>
   </section>
 </main>
@@ -822,7 +848,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 <div class="modal" id="modal-ocr" aria-hidden="true">
   <div class="backdrop" data-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ocr-title">
-    <div class="sheet-head"><h2 id="ocr-title">Foto Struk</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
+    <div class="sheet-head"><h2 id="ocr-title">Foto Struk (OCR)</h2><button class="icon-btn" type="button" data-close aria-label="Tutup">×</button></div>
 
     <div id="ocr-step-pilih">
       <p class="muted">Ambil foto struk atau pilih gambar. Teks dibaca langsung di perangkat Anda; koneksi internet hanya dibutuhkan saat pertama kali memuat mesin OCR. Hasil paling baik bila struk terfoto lurus, tajam, dan seluruh teksnya masuk dalam gambar.</p>
@@ -946,7 +972,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 4)
+// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 5)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
@@ -960,12 +986,29 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 // Perubahan versi 4: satu kolom baru ditambahkan di belakangnya, yaitu "rekeningTujuan" (rekening tujuan pindah saldo; baris
 // jenisnya "transfer"). Pada lembar buatan versi 3 judul itu ditambahkan otomatis di kolom L, dan pada lembar buatan versi 2
 // ketiga kolom baru ditambahkan di kolom J, K, dan L, selalu hanya bila kolom tersebut masih kosong.
-var SCRIPT_VERSION = 4;
+// Perubahan versi 5: target tabungan ikut disimpan di spreadsheet, masing-masing pada halaman (lembar) sendiri yang dinamai
+// menurut nama targetnya. Baris 1 halaman itu adalah penanda "Ranel Finance - Target Tabungan", baris 2 sampai 9 memuat
+// keterangan target (id, nama, jumlah target, tenggat, sumber uang, catatan, waktu dibuat, waktu diperbarui), baris 12 ke bawah
+// memuat riwayat setor dan tarik (id, tanggal, jenis, jumlah, catatan). Kolom D dan E pada baris 3 sampai 6 memuat ringkasan
+// dengan rumus (sudah terkumpul, kekurangan, persentase, status). Keterangan target dan baris riwayat boleh diubah langsung di
+// halamannya; perubahan itu muncul di aplikasi setelah sinkronisasi. Baris baru ditulis pada baris kosong di bawah tabel
+// (tanggal, jenis setor atau tarik, jumlah tanpa tanda negatif). Nama halaman mengikuti nama target; halaman target yang dihapus
+// dari spreadsheet dibuat ulang oleh aplikasi, dan menghapus target dilakukan dari aplikasi. Jangan mengubah sel ID target (B2)
+// maupun judul tabel pada baris 12.
+var SCRIPT_VERSION = 5;
 var SHEET_NAME = 'Transaksi';
 var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
 var HEADERS_V2 = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
 // Susunan judul kolom menurut versi aplikasi yang membuat lembar: versi 2 (9 kolom) dan versi 3 (11 kolom).
 var SUSUNAN_LAMA = [HEADERS_V2, HEADERS.slice(0, 11)];
+// Halaman target tabungan (satu halaman per target). Baris 2 sampai 9: label di kolom A, nilainya di kolom B.
+var TARGET_TITLE = 'Ranel Finance - Target Tabungan';
+var TARGET_INFO = [['id', 'ID target'], ['nama', 'Nama target'], ['target', 'Jumlah target'], ['tenggat', 'Tenggat'],
+  ['sumberUang', 'Sumber uang'], ['catatan', 'Catatan'], ['createdAt', 'Dibuat'], ['updatedAt', 'Diperbarui']];
+var TARGET_ROW_HEAD = 12; // baris judul tabel riwayat; baris data mulai di bawahnya
+var TARGET_COLS = ['id', 'tanggal', 'jenis', 'jumlah', 'catatan'];
+var TARGET_JENIS_TARIK = ['tarik', 'tarikan', 'penarikan', 'ambil', 'keluar', 'withdraw'];
+var TARGET_JENIS_SETOR = ['setor', 'setoran', 'deposit', 'masuk', 'nabung'];
 
 function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1065,13 +1108,14 @@ function adaIsi_(r) {
 
 // Menulis kembali baris-baris yang berubah (indeks = posisi di dalam "data", baris lembar = awal + indeks).
 // Baris yang berurutan ditulis sekali; baris lain ditulis satu per satu agar sel yang sedang diketik tidak ikut tertimpa.
-function tulisBaris_(sh, awal, data, indeks) {
+// "kolom" = jumlah kolom yang ditulis (kolom lembar transaksi, atau 5 kolom tabel riwayat target).
+function tulisBaris_(sh, awal, data, indeks, kolom) {
   var i = 0;
   while (i < indeks.length) {
     var j = i;
     while (j + 1 < indeks.length && indeks[j + 1] === indeks[j] + 1) j++;
     var dari = indeks[i], sampai = indeks[j];
-    sh.getRange(awal + dari, 1, sampai - dari + 1, HEADERS.length).setValues(data.slice(dari, sampai + 1));
+    sh.getRange(awal + dari, 1, sampai - dari + 1, kolom).setValues(data.slice(dari, sampai + 1));
     i = j + 1;
   }
 }
@@ -1103,7 +1147,7 @@ function lengkapiId_(sh) {
     lengkapiBaris_(data[i], ts);
     berubah.push(i);
   }
-  if (berubah.length) tulisBaris_(sh, 2, data, berubah);
+  if (berubah.length) tulisBaris_(sh, 2, data, berubah, HEADERS.length);
 }
 
 function json_(obj) {
@@ -1150,6 +1194,290 @@ function remove_(sh, ids) {
   }
 }
 
+// ===================== Halaman target tabungan (satu halaman per target) =====================
+var TARGET_ROW_AWAL = TARGET_ROW_HEAD + 1; // baris data pertama pada tabel riwayat
+function adalahJudulTarget_(v) {
+  var judul = asText_(v).trim().toLowerCase();
+  return judul.indexOf('ranel finance') === 0 && judul.indexOf('target tabungan') > 0;
+}
+function adalahLembarTarget_(sh) {
+  try { return adalahJudulTarget_(sh.getRange(1, 1, 1, 1).getValues()[0][0]); } catch (err) { return false; }
+}
+
+// Nama halaman mengikuti nama target dengan aturan SpreadSheets: tidak boleh kosong, tidak lebih dari 100 huruf, tidak boleh
+// memuat [ ] : * ? / \ atau tanda petik, dan tidak boleh sama dengan nama halaman lain. Bila nama itu sudah dipakai halaman lain,
+// ditambahkan " (2)", " (3)", dan seterusnya. "kecuali" = halaman yang boleh memakai nama itu (halaman target itu sendiri).
+function namaDasarTarget_(nama) {
+  return String(nama || '').replace(/[\[\]\:\*\?\/\\']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100).trim() || 'Target';
+}
+function namaLembarTarget_(nama, kecuali) {
+  var dasar = namaDasarTarget_(nama);
+  var dipakai = {};
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (s) { if (s !== kecuali) dipakai[s.getName().toLowerCase()] = true; });
+  var hasil = dasar, n = 2, akhir;
+  while (dipakai[hasil.toLowerCase()] && n < 1000) {
+    akhir = ' (' + n + ')';
+    hasil = dasar.slice(0, 100 - akhir.length).trim() + akhir;
+    n++;
+  }
+  return hasil;
+}
+
+// Daftar halaman target: { id target: lembar }. Halaman target yang id-nya kosong atau sama dengan halaman lain (misalnya hasil
+// salin halaman) diberi id baru di tempat, sehingga salinan itu menjadi target tersendiri dan tidak menimpa aslinya.
+// Selalu dipanggil di dalam kunci skrip.
+function indeksLembarTarget_() {
+  var index = {};
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sh) {
+    var atas;
+    try { atas = sh.getRange(1, 1, 2, 2).getValues(); } catch (err) { return; }
+    if (!adalahJudulTarget_(atas[0][0])) return;
+    var id = String(asText_(atas[1][1]).trim());
+    if (!id || index[id]) {
+      id = Utilities.getUuid();
+      sh.getRange(2, 2, 1, 1).setValues([[id]]);
+    }
+    index[id] = sh;
+  });
+  return index;
+}
+
+// Judul tabel riwayat harus tetap seperti semula; jika bergeser (misalnya ada kolom yang disisipkan), baris akan terbaca ke
+// kolom yang salah.
+function cekKepalaTarget_(sh) {
+  var kepala;
+  try { kepala = sh.getRange(TARGET_ROW_HEAD, 1, 1, TARGET_COLS.length).getValues()[0]; } catch (err) { kepala = []; }
+  for (var i = 0; i < TARGET_COLS.length; i++) {
+    if (!kepala || asText_(kepala[i]).trim().toLowerCase() !== TARGET_COLS[i].toLowerCase()) {
+      throw new Error('Judul kolom ke-' + (i + 1) + ' pada baris ' + TARGET_ROW_HEAD + ' halaman target "' + sh.getName() +
+        '" seharusnya "' + TARGET_COLS[i] + '", bukan "' + asText_(kepala && kepala[i]) + '". Kembalikan judul kolom seperti semula.');
+    }
+  }
+}
+
+// Ada isinya pada kolom tanggal sampai catatan (dengan kata lain: bukan baris kosong).
+function adaIsiTarget_(r) {
+  for (var c = 1; c < TARGET_COLS.length; c++) if (asText_(r[c]).trim() !== '') return true;
+  return false;
+}
+
+// Baris riwayat yang ditambahkan atau diubah langsung di spreadsheet belum tentu lengkap: baris tanpa id diberi id baru, jenisnya
+// dibakukan menjadi "setor" atau "tarik" (jenis yang tidak dikenal ditentukan dari tanda jumlahnya), dan jumlah ditulis tanpa
+// tanda negatif. Mengembalikan true bila barisnya berubah sehingga perlu ditulis kembali.
+function lengkapiBarisTarget_(r) {
+  var berubah = false;
+  if (!String(asText_(r[0]).trim())) { r[0] = Utilities.getUuid(); berubah = true; }
+  var jenis = asText_(r[2]).trim().toLowerCase();
+  var baku = TARGET_JENIS_TARIK.indexOf(jenis) >= 0 ? 'tarik' : TARGET_JENIS_SETOR.indexOf(jenis) >= 0 ? 'setor' : '';
+  if (!baku) baku = Number(r[3]) < 0 ? 'tarik' : 'setor';
+  if (jenis !== baku) { r[2] = baku; berubah = true; }
+  if (Number(r[3]) < 0) { r[3] = -Number(r[3]); berubah = true; }
+  return berubah;
+}
+
+// Membaca tabel riwayat satu halaman target sekaligus mencatat nomor barisnya di lembar. Baris tanpa id dilengkapi, dan baris
+// yang id-nya sama dengan baris lain diberi id baru agar tidak tercampur (baris hasil salin menjadi catatan tersendiri).
+// Hasil: daftar { baris: nomor baris di lembar, r: nilai kolom sesuai TARGET_COLS } untuk setiap baris yang ada isinya.
+// Selalu dipanggil di dalam kunci skrip.
+function bacaTabelTarget_(sh) {
+  var last = sh.getLastRow();
+  if (last < TARGET_ROW_AWAL) return [];
+  cekKepalaTarget_(sh);
+  var data = sh.getRange(TARGET_ROW_AWAL, 1, last - TARGET_ROW_HEAD, TARGET_COLS.length).getValues();
+  var terlihat = {}, berubah = [], hasil = [];
+  data.forEach(function (r, i) {
+    if (!adaIsiTarget_(r)) return;
+    var ubah = lengkapiBarisTarget_(r);
+    if (terlihat[String(r[0])]) { r[0] = Utilities.getUuid(); ubah = true; }
+    terlihat[String(r[0])] = true;
+    if (ubah) berubah.push(i);
+    hasil.push({ baris: TARGET_ROW_AWAL + i, r: r });
+  });
+  if (berubah.length) tulisBaris_(sh, TARGET_ROW_AWAL, data, berubah, TARGET_COLS.length);
+  return hasil;
+}
+function bacaRiwayatTarget_(sh) {
+  return bacaTabelTarget_(sh).map(function (x) {
+    var o = {};
+    TARGET_COLS.forEach(function (h, c) { o[h] = asText_(x.r[c]); });
+    return o;
+  });
+}
+
+// Isi satu halaman target: keterangan target (baris 2 sampai 9) dan daftar riwayatnya. "atas" = isi kolom A dan B pada baris 1
+// sampai 9 yang sudah dibaca (lihat bacaSemuaTarget_); bila tidak diberikan, dibaca di sini.
+function bacaTarget_(sh, atas) {
+  if (!atas) {
+    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { atas = []; }
+  }
+  var o = {};
+  TARGET_INFO.forEach(function (k, i) { o[k[0]] = atas[i + 1] ? asText_(atas[i + 1][1]) : ''; });
+  // Waktu "Dibuat" dan "Diperbarui" yang kosong atau tidak terbaca (halaman dibuat sendiri, atau selnya terhapus) diisi ulang.
+  // Tanpa waktu "Diperbarui", perubahan keterangan yang dibuat di halaman tidak dapat dibedakan dari keadaan yang sudah
+  // tersinkronkan.
+  if (!Number(o.updatedAt)) { o.updatedAt = String(Date.now()); sh.getRange(9, 2, 1, 1).setValues([[o.updatedAt]]); }
+  if (!Number(o.createdAt)) { o.createdAt = o.updatedAt; sh.getRange(8, 2, 1, 1).setValues([[o.createdAt]]); }
+  o.riwayat = bacaRiwayatTarget_(sh);
+  // Nama halaman mengikuti nama target, sehingga pengguna menemukan targetnya menurut namanya. Nama halaman hanya diperiksa
+  // terhadap halaman lain bila sudah berbeda dari nama targetnya; bila tetap tidak bisa diganti (misalnya nama itu sedang
+  // dipakai halaman lain), halaman tetap dikenali lewat id-nya. Tanpa nama target, halaman dianggap belum dipakai.
+  var dasar = asText_(o.nama).trim() ? namaDasarTarget_(o.nama) : '';
+  if (dasar && sh.getName() !== dasar) {
+    try { sh.setName(namaLembarTarget_(o.nama, sh)); } catch (err) { /* nama lama dipertahankan */ }
+  }
+  return o;
+}
+
+// Membaca seluruh halaman target untuk dikirim ke aplikasi. Bagian atas setiap halaman (baris 1 sampai 9) dibaca sekali,
+// sehingga setiap halaman hanya memerlukan sedikit permintaan ke spreadsheet. Halaman target yang id-nya kosong atau sama
+// dengan halaman lain diberi id baru di tempat, seperti pada indeksLembarTarget_. Selalu dipanggil di dalam kunci skrip.
+function bacaSemuaTarget_() {
+  var index = {}, hasil = [];
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sh) {
+    var atas;
+    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { return; }
+    if (!adalahJudulTarget_(atas[0][0])) return;
+    var id = String(asText_(atas[1][1]).trim());
+    if (!id || index[id]) {
+      id = Utilities.getUuid();
+      sh.getRange(2, 2, 1, 1).setValues([[id]]);
+      atas[1][1] = id;
+    }
+    index[id] = sh;
+    hasil.push(bacaTarget_(sh, atas));
+  });
+  return hasil;
+}
+
+// Menulis bagian tetap halaman target: penanda pada baris 1, label keterangan, ringkasan berformula (kolom D dan E), serta judul
+// tabel riwayat. Rumus ringkasan menghitung sendiri dari baris riwayat, sehingga nilainya di lembar tetap mutakhir.
+function kerangkaTarget_(sh) {
+  var k = '$C$' + TARGET_ROW_AWAL + ':$C', j = '$D$' + TARGET_ROW_AWAL + ':$D';
+  sh.getRange(1, 1, 1, 1).setValues([[TARGET_TITLE]]);
+  sh.getRange(2, 1, TARGET_INFO.length, 1).setValues(TARGET_INFO.map(function (x) { return [x[1]]; }));
+  sh.getRange(3, 4, 4, 2).setValues([
+    ['Sudah terkumpul', '=SUMIF(' + k + ',"setor",' + j + ')-SUMIF(' + k + ',"tarik",' + j + ')'],
+    ['Kekurangan', '=MAX(0,$B$4-E3)'],
+    ['Persentase', '=IF($B$4>0,E3/$B$4,0)'],
+    ['Status', '=IF(E3>=$B$4,"Tercapai","Belum tercapai")']
+  ]);
+  sh.getRange(TARGET_ROW_HEAD - 1, 1, 1, 1).setValues([['Riwayat setor dan tarik. Tanggal ditulis YYYY-MM-DD; jenis: setor atau tarik; jumlah tanpa tanda negatif.']]);
+  sh.getRange(TARGET_ROW_HEAD, 1, 1, TARGET_COLS.length).setValues([TARGET_COLS]);
+  sh.getRange(4, 2, 1, 1).setNumberFormat('#,##0');
+  sh.getRange(5, 2, 1, 1).setNumberFormat('yyyy-mm-dd');
+  sh.getRange(3, 5, 2, 1).setNumberFormat('#,##0');
+  sh.getRange(5, 5, 1, 1).setNumberFormat('0.0%');
+  var barisFormat = Math.max(1, Math.min(2000, sh.getMaxRows() - TARGET_ROW_AWAL + 1)); // tidak melewati jumlah baris halaman
+  sh.getRange(TARGET_ROW_AWAL, 2, barisFormat, 1).setNumberFormat('yyyy-mm-dd');
+  sh.getRange(TARGET_ROW_AWAL, 4, barisFormat, 1).setNumberFormat('#,##0');
+}
+
+// Menulis (atau membuat) halaman satu target: keterangan target pada baris 2 sampai 9, lalu baris riwayat satu per satu menurut
+// id-nya (baris yang sudah ada diperbarui di tempat, baris baru ditambahkan di bawah). Baris riwayat yang tidak dikirim tidak
+// dihapus oleh fungsi ini; baris hanya dihapus bila diminta (hapusRiwayatTarget_), agar baris yang baru saja diketik pengguna
+// tidak ikut hilang.
+function tulisTarget_(index, t) {
+  var id = String(t.id);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = index[id];
+  if (!sh) {
+    sh = ss.insertSheet(namaLembarTarget_(t.nama, null));
+    index[id] = sh;
+  } else {
+    var ingin = namaLembarTarget_(t.nama, sh);
+    if (sh.getName() !== ingin) {
+      try { sh.setName(ingin); } catch (err) { /* nama lama dipertahankan; halaman tetap dikenali lewat id-nya */ }
+    }
+  }
+  // Susunan kolom tabel diperiksa sebelum apa pun ditulis pada halaman yang sudah ada: bila kolomnya bergeser (misalnya ada
+  // kolom yang disisipkan), menulis ulang judul kolom justru akan mencampurkan data ke kolom yang salah.
+  if (sh.getLastRow() >= TARGET_ROW_HEAD) cekKepalaTarget_(sh);
+  kerangkaTarget_(sh);
+  var isi = TARGET_INFO.map(function (k) {
+    var v = t[k[0]];
+    if (k[0] === 'target') return [Number(v) || 0]; // ditulis sebagai angka agar rumus ringkasan dapat membandingkannya
+    return [v === undefined || v === null ? '' : String(v)];
+  });
+  sh.getRange(2, 2, TARGET_INFO.length, 1).setValues(isi);
+  // Baris yang baru diketik pengguna (belum berid) diberi id lebih dahulu agar tidak tertimpa baris yang dikirim aplikasi.
+  var tabel = bacaTabelTarget_(sh);
+  var posisi = {};
+  tabel.forEach(function (x) { var kunci = String(asText_(x.r[0]).trim()); if (kunci && posisi[kunci] === undefined) posisi[kunci] = x.baris; });
+  var perbarui = [], tambahan = [];
+  (t.riwayat || []).forEach(function (r) {
+    var kunci = String(r.id || '');
+    var baris = [kunci, asText_(r.tanggal), r.jenis === 'tarik' ? 'tarik' : 'setor', Math.abs(Number(r.jumlah)) || 0, asText_(r.catatan)];
+    if (posisi[kunci]) perbarui.push({ baris: posisi[kunci], nilai: baris }); else tambahan.push(baris);
+  });
+  // Baris yang diperbarui ditulis menurut urutan barisnya; baris yang berurutan ditulis sekali.
+  perbarui.sort(function (a, b) { return a.baris - b.baris; });
+  var i = 0;
+  while (i < perbarui.length) {
+    var j = i;
+    while (j + 1 < perbarui.length && perbarui[j + 1].baris === perbarui[j].baris + 1) j++;
+    sh.getRange(perbarui[i].baris, 1, perbarui[j].baris - perbarui[i].baris + 1, TARGET_COLS.length)
+      .setValues(perbarui.slice(i, j + 1).map(function (x) { return x.nilai; }));
+    i = j + 1;
+  }
+  // Baris baru ditambahkan tepat di bawah baris tabel terakhir, tabel tetap rentet.
+  if (tambahan.length) {
+    var mulai = tabel.length ? tabel[tabel.length - 1].baris + 1 : TARGET_ROW_AWAL;
+    sh.getRange(mulai, 1, tambahan.length, TARGET_COLS.length).setValues(tambahan);
+  }
+}
+
+// Perubahan yang dibuat langsung pada halaman target: bila pengguna mengubah keterangan target (kolom B baris 3 sampai 7),
+// waktu "Diperbarui" (B9) dicatat ulang agar aplikasi mengetahui adanya perubahan. Baris riwayat yang diubah dilengkapi seperti
+// pada pembacaan (id untuk baris baru, jenis dibakukan), dan baris hasil salin yang id-nya sama dengan baris lain diberi id baru.
+function suntingLembarTarget_(sh, range) {
+  var c1 = range.getColumn(), c2 = range.getLastColumn(), r1 = range.getRow(), r2 = range.getLastRow();
+  if (c1 <= 2 && c2 >= 2 && r1 <= 7 && r2 >= 3) sh.getRange(9, 2, 1, 1).setValues([[String(Date.now())]]);
+  var awal = Math.max(r1, TARGET_ROW_AWAL), akhir = Math.min(r2, sh.getLastRow(), awal + 199);
+  if (awal > akhir || c1 > TARGET_COLS.length) return;
+  var data = sh.getRange(awal, 1, akhir - awal + 1, TARGET_COLS.length).getValues();
+  var last = sh.getLastRow();
+  var idSemua = last >= TARGET_ROW_AWAL ? sh.getRange(TARGET_ROW_AWAL, 1, last - TARGET_ROW_HEAD, 1).getValues() : [];
+  var jumlahId = {};
+  idSemua.forEach(function (x) { var kunci = String(asText_(x[0]).trim()); if (kunci) jumlahId[kunci] = (jumlahId[kunci] || 0) + 1; });
+  var berubah = [];
+  data.forEach(function (r, i) {
+    var id = String(asText_(r[0]).trim());
+    if (id && jumlahId[id] <= 1) { if (lengkapiBarisTarget_(r)) berubah.push(i); return; }
+    if (!id && !adaIsiTarget_(r)) return;
+    r[0] = Utilities.getUuid();
+    lengkapiBarisTarget_(r);
+    berubah.push(i);
+  });
+  if (berubah.length) tulisBaris_(sh, awal, data, berubah, TARGET_COLS.length);
+}
+
+function hapusTarget_(index, ids) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  (ids || []).forEach(function (id) {
+    var sh = index[String(id)];
+    if (!sh) return;
+    ss.deleteSheet(sh);
+    delete index[String(id)];
+  });
+}
+
+// Menghapus baris riwayat yang diminta (d.riwayat = daftar id riwayat) dari halaman targetnya (d.target = id target).
+function hapusRiwayatTarget_(index, daftar) {
+  (daftar || []).forEach(function (d) {
+    var sh = index[String(d.target)];
+    if (!sh) return;
+    var last = sh.getLastRow();
+    if (last < TARGET_ROW_AWAL) return;
+    cekKepalaTarget_(sh);
+    var hapus = {};
+    (d.riwayat || []).forEach(function (id) { hapus[String(id)] = true; });
+    var data = sh.getRange(TARGET_ROW_AWAL, 1, last - TARGET_ROW_HEAD, 1).getValues();
+    for (var i = data.length - 1; i >= 0; i--) {
+      if (hapus[String(asText_(data[i][0]).trim())]) sh.deleteRow(TARGET_ROW_AWAL + i);
+    }
+  });
+}
+
 // Pemicu sederhana: berjalan ketika sel diubah langsung di spreadsheet (perubahan oleh skrip ini tidak memicunya).
 // Baris yang diubah manual diberi waktu "updatedAt" terbaru supaya aplikasi mengetahuinya, dan baris baru yang diketik
 // manual langsung diberi id. Perubahan yang lolos dari pemicu ini (misalnya baris hasil tempel massal) tetap
@@ -1158,7 +1486,12 @@ function onEdit(e) {
   try {
     if (!e || !e.range) return;
     var sh = e.range.getSheet();
-    if (!sh || sh.getName() !== SHEET_NAME) return;
+    if (!sh) return;
+    if (sh.getName() !== SHEET_NAME) {
+      // Perubahan pada halaman target tabungan ditangani terpisah (keterangan target dan baris riwayat).
+      if (adalahLembarTarget_(sh)) suntingLembarTarget_(sh, e.range);
+      return;
+    }
     // Lembar lama belum memiliki kolom J, K, dan L; kolom itu ditambahkan saat aplikasi membaca lembar ini.
     if (sh.getMaxColumns() < HEADERS.length) return;
     var awal = Math.max(e.range.getRow(), 2);
@@ -1191,7 +1524,7 @@ function onEdit(e) {
       r[8] = String(ts);
       berubah.push(i);
     }
-    if (berubah.length) tulisBaris_(sh, awal, data, berubah);
+    if (berubah.length) tulisBaris_(sh, awal, data, berubah, HEADERS.length);
   } catch (err) {
     // Jangan mengganggu pengeditan. Jika pemicu ini gagal, baris tetap dilengkapi saat dibaca aplikasi.
   }
@@ -1203,7 +1536,8 @@ function doGet(e) {
       var hasil = denganKunci_(function () {
         var sh = getSheet_();
         lengkapiId_(sh);
-        return { rows: readRows_(sh) };
+        // Target tabungan dibaca dari halaman-halamannya sendiri (satu halaman per target).
+        return { rows: readRows_(sh), targets: bacaSemuaTarget_() };
       });
       hasil.status = 'ok';
       hasil.script = SCRIPT_VERSION;
@@ -1222,6 +1556,15 @@ function doPost(e) {
       var sh = getSheet_();
       if (data.action === 'upsert') upsert_(sh, data.rows);
       else if (data.action === 'delete') remove_(sh, data.ids);
+      else if (data.action === 'targets') {
+        // Halaman target: hapus lebih dahulu, lalu hapus baris riwayat yang diminta, lalu tulis target yang dikirim.
+        var idx = indeksLembarTarget_();
+        hapusTarget_(idx, data.hapus);
+        hapusRiwayatTarget_(idx, data.hapusRiwayat);
+        (data.simpan || []).forEach(function (t) { if (t && String(t.id || '').trim()) tulisTarget_(idx, t); });
+        // Jumlah halaman target setelah perubahan: halaman yang dibuat tulisTarget_ sudah masuk daftar, yang dihapus sudah keluar.
+        return Object.keys(idx).length;
+      }
       else return null;
       return readRows_(sh).length;
     });
@@ -1243,7 +1586,7 @@ const SET_KEY = 'catatuang.settings.v1';
 // Target tabungan baru ditambahkan setelah aplikasi berganti nama, jadi kuncinya memakai nama baru.
 const TARGET_KEY = 'ranel-finance.target.v1';
 const NAMA_APLIKASI = 'Ranel Finance';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -2275,6 +2618,60 @@ function htmlTabelPindah(tx) {
     '<span class="pindah-amt">' + fmtUang(t.jumlah) + '</span></div>').join('');
 }
 
+// ---------- Rincian target tabungan ----------
+// Kalimat tentang lamanya mencapai target: perkiraan menurut rata-rata tabungan selama target belum tercapai, atau lamanya
+// waktu yang sudah ditempuh bila target sudah tercapai. Bila target mempunyai tenggat, ditambahkan perbandingan dengan tenggat itu.
+function teksWaktuTarget(t, d) {
+  const tenggat = t.tenggat ? parseISO(t.tenggat) : null;
+  const banding = (tanggal, cepat, lambat) => {
+    if (!tenggat) return '';
+    const beda = Math.round((tenggat - parseISO(tanggal)) / 86400000);
+    return beda > 0 ? ', ' + teksDurasiHari(beda) + ' ' + cepat + ' tenggat ' + fmtTanggal(t.tenggat) : beda < 0 ? ', ' + teksDurasiHari(-beda) + ' ' + lambat + ' tenggat ' + fmtTanggal(t.tenggat) : ', tepat pada tenggat';
+  };
+  if (d.tercapai) return 'Target sudah tercapai' + (d.tercapaiPada ? ' pada ' + fmtTanggal(d.tercapaiPada) + ', ' + teksDurasiHari(d.lamaCapaiHari) + ' sejak catatan pertama' : '') + banding(d.tercapaiPada, 'lebih cepat dari', 'setelah') + '.';
+  if (d.perkiraanHari) return 'Dengan rata-rata itu, target diperkirakan tercapai dalam ' + teksDurasiHari(d.perkiraanHari) + ', sekitar ' + fmtTanggal(d.tanggalCapai) + banding(d.tanggalCapai, 'lebih cepat dari', 'setelah') + '.';
+  // Tanpa perkiraan: sebabnya dijelaskan agar tidak disangka sebagai kegagalan perhitungan.
+  if (!d.lamaHari || !d.bersih) return 'Rata-rata dan lamanya mencapai target belum dapat dihitung karena belum ada setoran atau tarik setelah saldo awal.';
+  return 'Lamanya mencapai target belum dapat diperkirakan karena penarikan setelah saldo awal melebihi setorannya.';
+}
+// Satu kotak angka: keterangan di atas, nilainya di bawah.
+const kotakAngka = (label, nilai, kelas) => '<div class="tg-sel"><dt>' + label + '</dt><dd' + (kelas ? ' class="' + kelas + '"' : '') + '>' + nilai + '</dd></div>';
+// Rincian seluruh target pada Laporan: persentase capaian, uang yang terkumpul, kekurangan, rata-rata tabungan harian /
+// mingguan / bulanan, perkiraan lamanya mencapai target, dan setor serta tarik pada bulan laporan. Angka rata-rata dihitung sampai
+// hari ini (bukan hanya bulan laporan) agar perkiraannya tetap menggambarkan kebiasaan menabung sejak catatan pertama target.
+function htmlRincianTargetLaporan() {
+  const daftar = state.targets.slice().sort((a, b) => a.createdAt - b.createdAt || a.nama.localeCompare(b.nama));
+  if (!daftar.length) return '<p class="muted small">Belum ada target tabungan. Buat target pertama dari panel Target Tabungan di Beranda.</p>';
+  const key = state.reportMonth, hariIni = toISODate(new Date());
+  const rincian = daftar.map(t => rincianTargetTabungan(t, hariIni));
+  const totalTarget = daftar.reduce((a, t) => a + t.target, 0);
+  const totalTerkumpul = rincian.reduce((a, d) => a + Math.max(0, d.terkumpul), 0);
+  const totalSisa = rincian.reduce((a, d) => a + d.sisa, 0);
+  const tercapai = rincian.filter(d => d.tercapai).length;
+  const baris = daftar.map((t, i) => {
+    const d = rincian[i], lebar = Math.min(100, d.terkumpul / t.target * 100);
+    const bulanIni = t.riwayat.filter(r => r.tanggal.slice(0, 7) === key);
+    const setor = bulanIni.filter(r => r.jumlah > 0).reduce((a, r) => a + r.jumlah, 0);
+    const tarik = bulanIni.filter(r => r.jumlah < 0).reduce((a, r) => a - r.jumlah, 0);
+    const meta = [t.sumberUang ? 'Sumber uang ' + esc(t.sumberUang) : '', t.tenggat ? 'Tenggat ' + fmtTanggal(t.tenggat) : 'Tanpa tenggat'].filter(Boolean).join(' · ');
+    const adaRata = d.harian > 0, lebih = Math.max(0, d.terkumpul - t.target);
+    return '<div class="tg-item' + (d.tercapai ? ' tercapai' : '') + '">' +
+      '<div class="tg-atas"><span class="tg-nama">' + esc(t.nama) + '</span>' + (d.tercapai ? '<span class="target-badge">Tercapai</span>' : '') + '<span class="tg-persen">' + esc(d.persen) + '</span></div>' +
+      '<div class="small muted tg-meta">' + esc(meta) + '</div>' +
+      '<div class="target-bar"><div class="target-isi' + (lebar > 0 ? ' ada' : '') + '" style="width:' + lebar + '%"></div></div>' +
+      '<dl class="tg-angka">' + kotakAngka('Total tabungan terkumpul', fmtUang(d.terkumpul), 'pos') + kotakAngka('Jumlah target', fmtUang(t.target)) +
+      kotakAngka('Persentase tercapai', esc(d.persen)) + kotakAngka('Kekurangan', d.sisa > 0 ? fmtUang(d.sisa) : fmtUang(0) + (lebih ? ' (lebih ' + fmtUang(lebih) + ')' : ''), d.sisa > 0 ? '' : 'pos') + '</dl>' +
+      '<div class="tg-label">Rata-rata nominal tabungan</div>' +
+      '<dl class="tg-angka tg-rata">' + kotakAngka('Harian', adaRata ? fmtUang(Math.round(d.harian)) : '—') + kotakAngka('Mingguan', adaRata ? fmtUang(Math.round(d.mingguan)) : '—') +
+      kotakAngka('Bulanan', adaRata ? fmtUang(Math.round(d.bulanan)) : '—') + '</dl>' +
+      '<p class="small muted tg-cat">' + esc((adaRata ? 'Rata-rata atas ' + d.lamaHari + ' hari sejak ' + fmtTanggal(d.awal) + '. ' : '') + teksWaktuTarget(t, d)) + '</p>' +
+      '<p class="small muted tg-bulan">Setor dan tarik pada ' + esc(fmtBulanPanjang(key)) + ': setor ' + fmtUang(setor) + ' · tarik ' + fmtUang(tarik) + '</p>' +
+      '</div>';
+  }).join('');
+  return '<div class="tg-ringkas">' + daftar.length + ' target · terkumpul ' + fmtUang(totalTerkumpul) + ' dari ' + fmtUang(totalTarget) + ' (' + teksPersen(totalTerkumpul, totalTarget) + ') · kekurangan ' + fmtUang(totalSisa) +
+    (tercapai ? ' · ' + tercapai + ' tercapai' : '') + '</div>' + baris;
+}
+
 function renderLaporan() {
   const key = state.reportMonth;
   const pilih = $('#report-month');
@@ -2304,6 +2701,7 @@ function renderLaporan() {
   $('#report-kat-keluar').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'keluar')), r.keluar);
   $('#report-kat-masuk').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'masuk')), r.masuk);
   $('#report-pindah').innerHTML = htmlTabelPindah(r.tx.filter(t => t.jenis === 'transfer'));
+  $('#report-target').innerHTML = htmlRincianTargetLaporan();
 
   const top = r.tx.filter(t => t.jenis === 'keluar').sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
   $('#report-top').innerHTML = top.length
@@ -2891,7 +3289,7 @@ function rapikanHasilStruk(h, teks) {
 // Metode pembayaran menurut kata yang tercetak, dari yang paling khusus: nama dompet digital, QRIS, kartu, transfer, lalu tunai.
 function metodePembayaran(teks, h) {
   const t = String(teks || '').toLowerCase();
-  const dompet = [['gopay|go\s*pay', 'GoPay'], ['shopee\s*pay|shopeepay', 'ShopeePay'], ['\bovo\b', 'OVO'], ['link\s?aja', 'LinkAja'], ['\bsakuku\b', 'Sakuku'], ['isaku|is\s*aku', 'Isaku'], ['astra\s*pay', 'AstraPay'], ['\bdana\b', 'DANA'], ['e-?wallet|e-?money|dompet\s*digital', 'Dana', 'GoPay']];
+  const dompet = [['gopay|go\s*pay', 'GoPay'], ['shopee\s*pay|shopeepay', 'ShopeePay'], ['\bovo\b', 'OVO'], ['link\s?aja', 'LinkAja'], ['\bsakuku\b', 'Sakuku'], ['isaku|is\s*aku', 'Isaku'], ['astra\s*pay', 'AstraPay'], ['\bdana\b', 'DANA'], ['e-?wallet|e-?money|dompet\s*digital', 'E-Wallet']];
   for (const [re, nama] of dompet) if (new RegExp(re).test(t)) return nama;
   if (/qris|qr\s*-?\s*is|qr\s*code|scan\s*qr/.test(t)) return 'QRIS';
   if (/debit|kredit|credit|\bcard\b|visa|master\s*card|mastercard|\bjcb\b|\bchip\b|\bemv\b|appv|approval|trace|batch|\bmid\b|\btid\b|\bedc\b/.test(t)) {
@@ -3143,7 +3541,11 @@ const idBaris = r => String((r && r.id) || '').trim();
 const VERSI_SCRIPT_REKENING = 3;
 // Versi kode Apps Script pertama yang juga menyimpan rekening tujuan pindah saldo (kolom L). Dengan kode yang lebih lama,
 // pindah saldo tidak dikirim ke spreadsheet dan tetap tersimpan di perangkat sampai kodenya diperbarui.
-const VERSI_SCRIPT_MIN = 4;
+const VERSI_SCRIPT_PINDAH = 4;
+// Versi kode Apps Script pertama yang juga menyimpan target tabungan, masing-masing pada halaman sendiri di spreadsheet.
+const VERSI_SCRIPT_TARGET = 5;
+// Versi terendah yang mendukung seluruh fitur: dengan kode yang lebih lama, pengguna diminta memperbaruinya (menu Pengaturan).
+const VERSI_SCRIPT_MIN = VERSI_SCRIPT_TARGET;
 
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
@@ -3154,15 +3556,18 @@ async function sinkronisasi(diam) {
     const tercermin = id => !!(S.remoteIds || {})[id];
     const dihapusLokal = id => !!(S.tombstones || {})[id];
     const lokalById = new Map(state.tx.map(t => [t.id, t]));
+    // Halaman target tabungan pada spreadsheet (null bila kode Apps Script belum mengenalnya).
+    let targetJauh = null;
     // Spreadsheet dibaca lebih dahulu, sebelum data lokal dikirim, supaya perubahan yang dibuat langsung di spreadsheet ikut dipertimbangkan.
     const bacaSheet = async () => {
       const hasil = await permintaanSheet(null);
       if (hasil.script) S.scriptVersion = hasil.script;
+      if (Array.isArray(hasil.targets)) targetJauh = hasil.targets;
       // Kode Apps Script versi lama belum menyimpan rekening, sumber uang, dan rekening tujuan pindah saldo. Untuk baris yang sudah
       // ada di aplikasi, nilai lokal kolom yang belum ada di spreadsheet tetap dipakai, sehingga pilihan pengguna tidak hilang.
       const versi = S.scriptVersion || 1;
       return (hasil.rows || []).map(r => {
-        const l = versi < VERSI_SCRIPT_MIN ? lokalById.get(idBaris(r)) : null;
+        const l = versi < VERSI_SCRIPT_PINDAH ? lokalById.get(idBaris(r)) : null;
         let tx = normalizeTx(r);
         if (l && tx) {
           tx = Object.assign({}, tx, { rekeningTujuan: l.rekeningTujuan });
@@ -3173,7 +3578,7 @@ async function sinkronisasi(diam) {
     };
     const jauh = await bacaSheet();
     // Dengan kode Apps Script versi lama, pindah saldo tidak bisa disimpan di spreadsheet (kolom tujuannya belum ada).
-    const skripTanpaPindah = (S.scriptVersion || 1) < VERSI_SCRIPT_MIN;
+    const skripTanpaPindah = (S.scriptVersion || 1) < VERSI_SCRIPT_PINDAH;
     const idJauh = new Set(jauh.map(r => r.id));
     const gabungan = [];
     const kirim = new Set();
@@ -3226,11 +3631,20 @@ async function sinkronisasi(diam) {
     // Hanya tanda hapus yang sudah dikirim dan benar-benar hilang dari sheet yang dibersihkan;
     // penghapusan yang dilakukan pengguna selama pengiriman berlangsung tetap tersimpan.
     dihapus.forEach(id => { if (!idAkhir.has(id)) delete S.tombstones[id]; });
+    // Target tabungan disimpan pada halaman sendiri di spreadsheet; baru didukung kode Apps Script versi 5 ke atas. Dengan kode
+    // yang lebih lama target tetap tersimpan di perangkat, dan pengguna diminta memperbarui kodenya (lihat tampilkanPeringatanSkrip).
+    let targetDariSheet = 0;
+    if ((S.scriptVersion || 1) >= VERSI_SCRIPT_TARGET && targetJauh) {
+      targetDariSheet = await sinkronTargetSheet(targetJauh);
+      if (targetDariSheet) { saveTargetTabungan(); renderSemua(); }
+    }
     S.lastSync = ts;
     saveSettings();
-    setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di SpreadSheets · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+    setStatusBarisSinkron('ok', 'Terhubung · ' + state.tx.length + ' transaksi tersimpan di SpreadSheets' +
+      ((S.scriptVersion || 1) >= VERSI_SCRIPT_TARGET ? ' · ' + state.targets.length + ' target tabungan' : '') + ' · terakhir ' + new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
     tampilkanPeringatanSkrip();
-    if (dariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(dariSheet + ' perubahan dari SpreadSheets dimuat ke aplikasi');
+    const jumlahDariSheet = dariSheet + targetDariSheet;
+    if (jumlahDariSheet && sejak > 0 && document.visibilityState !== 'hidden') toast(jumlahDariSheet + ' perubahan dari SpreadSheets dimuat ke aplikasi');
     return jauh.length;
   })().catch(err => {
     const pesan = 'Sinkronisasi gagal: ' + err.message;
@@ -3320,7 +3734,7 @@ async function simpanUrlSheet() {
   // Tampilkan bentuk baku di kolom agar pengguna melihat alamat yang sebenarnya dipakai.
   if (url) $('#sheet-url').value = url;
   S.sheetUrl = url;
-  if (!url) { S.lastSync = 0; S.tombstones = {}; saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets'); renderPengaturan(); return toast('Koneksi SpreadSheets diputuskan'); }
+  if (!url) { S.lastSync = 0; S.tombstones = {}; resetTandaSinkronTarget(); saveSettings(); setStatusBarisSinkron('', 'Belum terhubung ke SpreadSheets'); renderPengaturan(); return toast('Koneksi SpreadSheets diputuskan'); }
   S.lastSync = 0;
   saveSettings();
   setStatusBarisSinkron('busy', 'Menguji koneksi…');
@@ -3602,6 +4016,7 @@ function normalisasiTarget(t) {
   const target = parseAngka(t.target);
   if (!nama || !isFinite(target) || target <= 0) return null;
   const createdAt = Number(t.createdAt) || now();
+  const updatedAt = Number(t.updatedAt) || createdAt;
   return {
     id: String(t.id || uid()),
     nama,
@@ -3611,7 +4026,11 @@ function normalisasiTarget(t) {
     catatan: String(t.catatan || '').slice(0, 200),
     riwayat: (Array.isArray(t.riwayat) ? t.riwayat : []).map(normalisasiRiwayatTarget).filter(Boolean),
     createdAt,
-    updatedAt: Number(t.updatedAt) || createdAt
+    updatedAt,
+    // Waktu terakhir keterangan target (nama, jumlah, tenggat, sumber uang, catatan) diubah, terpisah dari waktu perubahan riwayat.
+    // Dipakai saat menggabungkan dengan spreadsheet: perubahan keterangan dari halaman spreadsheet dipakai hanya bila lebih baru
+    // daripada perubahan keterangan di perangkat, sehingga penambahan setor di perangkat tidak menimpanya.
+    metaUpdatedAt: Number(t.metaUpdatedAt) || updatedAt
   };
 }
 function loadTargetTabungan() {
@@ -3649,15 +4068,57 @@ function keteranganTenggat(t, hariIni) {
   return teks + ' · tenggat ' + -hari + ' hari lalu (' + fmtTanggal(t.tenggat) + ')';
 }
 
+// ---------- Rincian untuk Laporan ----------
+const HARI_BULAN = 30.44; // 365,25 hari dibagi 12: lama satu bulan rata-rata, sama dengan dasar perhitungan tenggat di atas
+const SALDO_AWAL_TARGET = 'Saldo awal';
+const sudahTercapai = t => Math.round(terkumpulTarget(t) * 100) >= Math.round(t.target * 100);
+// Rincian satu target untuk menu Laporan. Rata-rata nominal tabungan dihitung dari uang yang disetor dan ditarik sesudah catatan
+// "Saldo awal" (uang yang sudah ada sebelum aplikasi dipakai bukan hasil menabung pada periode ini), dibagi lama hari sejak
+// catatan pertama target sampai hari ini. Mingguan = harian × 7 dan bulanan = harian × 30,44. Perkiraan lamanya mencapai target
+// adalah kekurangan dibagi rata-rata harian; bila rata-ratanya nol atau target sudah tercapai, perkiraannya tidak ada (0).
+function rincianTargetTabungan(t, hariIni) {
+  const hari = normalisasiTanggal(hariIni) || toISODate(new Date());
+  const urut = t.riwayat.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  const terkumpul = terkumpulTarget(t), sisa = Math.max(0, t.target - terkumpul), tercapai = sudahTercapai(t);
+  const bersih = urut.filter(r => r.catatan !== SALDO_AWAL_TARGET).reduce((a, r) => a + r.jumlah, 0);
+  const awal = urut.length ? urut[0].tanggal : '';
+  // Catatan yang bertanggal di masa depan tetap dihitung, jadi periode diperpanjang sampai tanggal catatan terakhir.
+  const akhir = urut.length && urut[urut.length - 1].tanggal > hari ? urut[urut.length - 1].tanggal : hari;
+  const lamaHari = awal ? Math.round((parseISO(akhir) - parseISO(awal)) / 86400000) + 1 : 0;
+  const harian = lamaHari > 0 && bersih > 0 ? bersih / lamaHari : 0;
+  const perkiraanHari = harian > 0 && sisa > 0 ? Math.max(1, Math.round(sisa / harian)) : 0;
+  const tanggalCapai = perkiraanHari ? toISODate(new Date(parseISO(hari).getTime() + perkiraanHari * 86400000)) : '';
+  // Bila target sudah tercapai, dicari tanggal saat uang terkumpul pertama kali menyamai jumlah targetnya.
+  let tercapaiPada = '';
+  if (tercapai) {
+    let jumlah = 0;
+    for (const r of urut) { jumlah += r.jumlah; if (Math.round(jumlah * 100) >= Math.round(t.target * 100)) { tercapaiPada = r.tanggal; break; } }
+  }
+  const lamaCapaiHari = tercapaiPada ? Math.round((parseISO(tercapaiPada) - parseISO(awal)) / 86400000) + 1 : 0;
+  return { terkumpul, sisa, tercapai, persen: teksPersen(terkumpul, t.target), lamaHari, awal, bersih, harian, mingguan: harian * 7, bulanan: harian * HARI_BULAN, perkiraanHari, tanggalCapai, tercapaiPada, lamaCapaiHari };
+}
+// Lamanya waktu ditulis dengan satuan yang mudah dibaca: hari (dengan minggu) untuk waktu kurang dari sebulan, bulan sampai
+// setahun, lalu tahun dan bulan.
+function teksDurasiHari(hari) {
+  if (!(hari > 0)) return 'kurang dari 1 hari';
+  const ket = ' (' + Math.round(hari).toLocaleString('id-ID') + ' hari)';
+  if (hari < HARI_BULAN) return Math.round(hari) + ' hari' + (hari >= 7 ? ' (' + Math.round(hari / 7) + ' minggu)' : '');
+  if (hari < 365) return (hari / HARI_BULAN).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' bulan' + ket;
+  let tahun = Math.floor(hari / 365.25), bulan = Math.round((hari - tahun * 365.25) / HARI_BULAN);
+  if (bulan === 12) { tahun++; bulan = 0; }
+  return tahun + ' tahun' + (bulan ? ' ' + bulan + ' bulan' : '') + ket;
+}
+
 // ---------- Ubah data ----------
-function simpanTargetDanSegarkan() { saveTargetTabungan(); renderTarget(); }
+// Setiap perubahan target juga dijadwalkan untuk dikirim ke halaman targetnya di SpreadSheets (bila terhubung).
+function simpanTargetDanSegarkan() { saveTargetTabungan(); renderTarget(); jadwalkanSinkron(); }
 // "awal" (bila lebih dari 0) dicatat sebagai satu catatan "Saldo awal", sehingga pengguna yang sudah menabung sebelum
 // memakai aplikasi dapat langsung mengisikan jumlah yang sudah terkumpul.
 function tambahTarget(data, awal) {
   const ts = now();
-  const t = normalisasiTarget(Object.assign({}, data, { id: uid(), riwayat: [], createdAt: ts, updatedAt: ts }));
+  const t = normalisasiTarget(Object.assign({}, data, { id: uid(), riwayat: [], createdAt: ts, updatedAt: ts, metaUpdatedAt: ts }));
   if (!t) return null;
-  if (awal > 0) t.riwayat.push(normalisasiRiwayatTarget({ id: uid(), tanggal: toISODate(new Date()), jumlah: awal, catatan: 'Saldo awal' }));
+  if (awal > 0) t.riwayat.push(normalisasiRiwayatTarget({ id: uid(), tanggal: toISODate(new Date()), jumlah: awal, catatan: SALDO_AWAL_TARGET }));
   state.targets.push(t);
   simpanTargetDanSegarkan();
   return t;
@@ -3665,7 +4126,7 @@ function tambahTarget(data, awal) {
 function ubahTarget(id, data) {
   const i = state.targets.findIndex(t => t.id === id);
   if (i < 0) return null;
-  const t = normalisasiTarget(Object.assign({}, state.targets[i], data, { id, updatedAt: now() }));
+  const t = normalisasiTarget(Object.assign({}, state.targets[i], data, { id, updatedAt: now(), metaUpdatedAt: now() }));
   if (!t) return null;
   state.targets[i] = t;
   simpanTargetDanSegarkan();
@@ -3675,6 +4136,8 @@ function hapusTarget(id) {
   if (!state.targets.some(t => t.id === id)) return;
   state.targets = state.targets.filter(t => t.id !== id);
   if (state.targetRiwayatBuka === id) state.targetRiwayatBuka = null;
+  // Bila terhubung ke SpreadSheets, penghapusan dicatat sampai halaman targetnya di spreadsheet ikut terhapus.
+  if (S.sheetUrl) (S.tombstonesTarget || (S.tombstonesTarget = {}))[id] = now();
   simpanTargetDanSegarkan();
 }
 // Menambah satu catatan setor (jumlah positif) atau tarik (jumlah negatif). Penarikan ditolak bila melebihi uang yang sudah
@@ -3694,15 +4157,18 @@ function hapusRiwayatTarget(id, riwayatId) {
   if (!t || !t.riwayat.some(r => r.id === riwayatId)) return;
   t.riwayat = t.riwayat.filter(r => r.id !== riwayatId);
   t.updatedAt = now();
+  // Bila terhubung ke SpreadSheets, penghapusan dicatat sampai barisnya di halaman target ikut terhapus.
+  if (S.sheetUrl) (S.tombstonesRiwayat || (S.tombstonesRiwayat = {}))[riwayatId] = now();
   simpanTargetDanSegarkan();
 }
 // Mengganti nama sebuah sumber uang pada semua target yang memakainya (dipakai saat pengguna mengganti nama di Pengaturan).
 function gantiNamaSumberTarget(lama, baru) {
   let berubah = 0;
+  const ts = now();
   state.targets = state.targets.map(t => {
     if (!t.sumberUang || t.sumberUang.toLowerCase() !== lama.toLowerCase()) return t;
     berubah++;
-    return Object.assign({}, t, { sumberUang: baru, updatedAt: now() });
+    return Object.assign({}, t, { sumberUang: baru, updatedAt: ts, metaUpdatedAt: ts });
   });
   if (berubah) simpanTargetDanSegarkan();
   return berubah;
@@ -3715,12 +4181,157 @@ function terapkanTargetCadangan(daftar) {
   daftar.forEach(d => {
     const t = normalisasiTarget(d);
     if (!t) { hasil.gagal++; return; }
+    // Target yang dipulihkan tidak lagi dianggap terhapus, sehingga halamannya di SpreadSheets tidak ikut terhapus.
+    if (S.tombstonesTarget) delete S.tombstonesTarget[t.id];
+    if (S.tombstonesRiwayat) t.riwayat.forEach(r => { delete S.tombstonesRiwayat[r.id]; });
     const i = state.targets.findIndex(x => x.id === t.id);
     if (i < 0) { state.targets.push(t); hasil.baru++; }
     else if (t.updatedAt > state.targets[i].updatedAt) { state.targets[i] = t; hasil.diperbarui++; }
   });
   saveTargetTabungan();
+  if (hasil.baru || hasil.diperbarui) jadwalkanSinkron();
   return hasil;
+}
+
+// ---------- Sinkronisasi dengan halaman target di SpreadSheets ----------
+// Dipanggil dari sinkronisasi() pada BAGIAN 5 setelah lembar Transaksi selesai diproses. Setiap target tersimpan pada halaman
+// sendiri di spreadsheet (lihat kode Apps Script), dan isi halaman boleh diubah langsung di spreadsheet. Setiap sinkronisasi
+// menggabungkan isi halaman dengan data di perangkat:
+// - target yang hanya ada di salah satu tempat dipakai begitu saja; halamannya dibuat bila belum ada;
+// - keterangan target (nama, jumlah, tenggat, sumber uang, catatan) yang berubah di kedua tempat: perubahan yang waktunya lebih
+//   akhir menang (waktunya tercatat pada "Diperbarui" di halaman, dan dicatat ulang otomatis saat keterangan di halaman diubah);
+// - baris riwayat dikenali lewat id-nya. Baris yang dihapus langsung di halaman dihapus juga di perangkat, sedangkan baris yang
+//   dihapus di perangkat dihapus dari halaman lewat permintaan hapus;
+// - baris di halaman yang belum lengkap (sedang diketik) tidak ditimpa dan tidak dianggap terhapus.
+// Tanda yang ikut tersimpan pada pengaturan: remoteRiwayatIds (id baris riwayat yang terlihat di halaman spreadsheet pada
+// sinkronisasi terakhir), tombstonesTarget dan tombstonesRiwayat (target dan baris yang dihapus di perangkat sementara
+// halamannya belum ikut terhapus). Tanda-tanda itu dibuang saat koneksi diputus, karena spreadsheet yang dihubungkan
+// berikutnya bisa saja berbeda.
+function resetTandaSinkronTarget() {
+  S.remoteRiwayatIds = {};
+  S.tombstonesTarget = {};
+  S.tombstonesRiwayat = {};
+}
+// Bentuk satu baris riwayat pada halaman spreadsheet: jumlah selalu positif dan arahnya ditandai kolom jenis ("setor" atau "tarik").
+const barisRiwayatKeluar = r => ({ id: r.id, tanggal: r.tanggal, jenis: r.jumlah < 0 ? 'tarik' : 'setor', jumlah: Math.abs(r.jumlah), catatan: r.catatan });
+// Sebaliknya, baris dari halaman menjadi catatan riwayat di perangkat (jumlah positif = setor, negatif = tarik). Baris yang
+// belum sah (misalnya tanggal atau jumlahnya belum diisi) mengembalikan null.
+function barisRiwayatMasuk(r) {
+  if (!r || typeof r !== 'object') return null;
+  const tarik = r.jenis === 'tarik' || (!r.jenis && parseAngka(r.jumlah) < 0);
+  return normalisasiRiwayatTarget({ id: r.id, tanggal: r.tanggal, jumlah: (tarik ? -1 : 1) * Math.abs(parseAngka(r.jumlah)), catatan: r.catatan });
+}
+// Isi satu halaman target (seperti dibaca kode Apps Script) menjadi data target di perangkat, atau null bila isinya belum sah
+// (misalnya nama atau jumlah targetnya masih kosong). Halaman yang belum sah dibiarkan sampai isinya lengkap.
+function targetDariSheet(r) {
+  if (!r || typeof r !== 'object') return null;
+  return normalisasiTarget({
+    id: r.id, nama: r.nama, target: r.target, tenggat: r.tenggat, sumberUang: r.sumberUang, catatan: r.catatan,
+    createdAt: r.createdAt, updatedAt: r.updatedAt, metaUpdatedAt: r.updatedAt,
+    riwayat: (Array.isArray(r.riwayat) ? r.riwayat : []).map(barisRiwayatMasuk).filter(Boolean)
+  });
+}
+const samaRiwayat = (a, b) => a.tanggal === b.tanggal && a.jumlah === b.jumlah && a.catatan === b.catatan;
+const samaInfoTarget = (a, b) => a.nama === b.nama && a.target === b.target && a.tenggat === b.tenggat && a.sumberUang === b.sumberUang && a.catatan === b.catatan;
+// Data target yang dikirim ke Apps Script. "riwayat" = baris yang harus ditulis ke halaman (seluruh baris bila halaman yang
+// dituju belum ada atau harus ditulis ulang); baris lain di halaman tidak disentuh.
+function targetKeSheet(t, riwayat) {
+  return {
+    id: t.id, nama: t.nama, target: t.target, tenggat: t.tenggat, sumberUang: t.sumberUang, catatan: t.catatan,
+    createdAt: t.createdAt, updatedAt: t.metaUpdatedAt, riwayat: (riwayat || t.riwayat).map(barisRiwayatKeluar)
+  };
+}
+// Menggabungkan halaman-halaman target di spreadsheet ("daftar" = hasil pembacaan Apps Script) dengan data target di perangkat,
+// lalu mengirim ke spreadsheet apa yang belum ada di sana (halaman baru, keterangan atau baris yang berubah, permintaan hapus).
+// Mengembalikan banyaknya perubahan yang berasal dari spreadsheet.
+async function sinkronTargetSheet(daftar) {
+  const lokalById = new Map(state.targets.map(t => [t.id, t]));
+  const apusT = S.tombstonesTarget || (S.tombstonesTarget = {});
+  const apusR = S.tombstonesRiwayat || (S.tombstonesRiwayat = {});
+  const terlihatDulu = S.remoteRiwayatIds || (S.remoteRiwayatIds = {});
+  const simpan = [], hapusRiwayat = [], tambahan = [];
+  const hasilById = new Map();
+  const adaHalaman = new Set(); // id target yang halamannya ada di spreadsheet
+  let dariSheet = 0;
+  (Array.isArray(daftar) ? daftar : []).forEach(r => {
+    const id = String((r && r.id) || '').trim();
+    // Target yang dihapus di perangkat tidak dibaca: halamannya dihapus lewat permintaan hapus di bawah.
+    if (!id || apusT[id]) return;
+    adaHalaman.add(id);
+    const j = targetDariSheet(r);
+    const l = lokalById.get(id);
+    // Halaman yang belum berisi target yang sah (misalnya nama atau jumlah targetnya masih kosong) dibiarkan sampai isinya lengkap.
+    if (!j) return;
+    if (!l) {
+      // Target baru dari spreadsheet: dibuat di perangkat lain, atau dibuat langsung di spreadsheet.
+      tambahan.push(j);
+      dariSheet++;
+      // Halaman dikirim kembali tanpa mengubah isinya, sehingga susunannya dilengkapi (label, rumus ringkasan, judul tabel)
+      // bila halaman itu dibuat sendiri di spreadsheet.
+      simpan.push(targetKeSheet(j));
+      return;
+    }
+    const idHalaman = new Set();
+    (Array.isArray(r.riwayat) ? r.riwayat : []).forEach(x => { const k = String((x && x.id) || '').trim(); if (k) idHalaman.add(k); });
+    const jauhById = new Map(j.riwayat.map(y => [y.id, y]));
+    const lokalRiwayatIds = new Set(l.riwayat.map(x => x.id));
+    const kirim = [];
+    const riwayat = [];
+    l.riwayat.forEach(x => {
+      const y = jauhById.get(x.id);
+      if (y) { riwayat.push(y); if (!samaRiwayat(x, y)) dariSheet++; }
+      else if (idHalaman.has(x.id)) riwayat.push(x); // baris di halaman belum lengkap: versi lokal dipakai, halaman tidak ditimpa
+      else if (terlihatDulu[x.id]) dariSheet++; // pernah ada di halaman dan kini sudah tidak: baris dihapus langsung di spreadsheet
+      else { riwayat.push(x); kirim.push(x); } // baru ditambahkan di perangkat
+    });
+    j.riwayat.forEach(y => {
+      if (lokalRiwayatIds.has(y.id)) return;
+      if (apusR[y.id]) hapusRiwayat.push({ target: id, riwayat: [y.id] });
+      else { riwayat.push(y); dariSheet++; }
+    });
+    // Keterangan target di kedua tempat berbeda: yang waktunya lebih akhir dipakai. Bila waktunya sama, keterangan dari halaman
+    // dipakai: setiap perubahan di perangkat selalu mencatat waktu baru, sehingga waktu yang sama berarti perangkat tidak
+    // mengubah keterangan sejak terakhir tersinkronkan, sedangkan halaman berubah tanpa waktunya tercatat (misalnya diubah
+    // lewat program lain, yang tidak memicu pencatatan waktu "Diperbarui" di SpreadSheets).
+    const pakaiInfoHalaman = !samaInfoTarget(l, j) && j.metaUpdatedAt >= l.metaUpdatedAt;
+    if (pakaiInfoHalaman) dariSheet++;
+    const m = Object.assign({}, l, pakaiInfoHalaman ? {
+      nama: j.nama, target: j.target, tenggat: j.tenggat, sumberUang: j.sumberUang, catatan: j.catatan,
+      metaUpdatedAt: j.metaUpdatedAt, updatedAt: Math.max(l.updatedAt, j.updatedAt)
+    } : {}, { riwayat });
+    if (pakaiInfoHalaman || riwayat.length !== l.riwayat.length || riwayat.some((x, i) => x !== l.riwayat[i])) hasilById.set(id, m);
+    // Target dikirim bila ada baris lokal yang belum ada di halaman, atau keterangannya di halaman belum sama dengan di perangkat.
+    if (kirim.length || !samaInfoTarget(m, j) || Math.abs(m.metaUpdatedAt - j.metaUpdatedAt) >= 1000) simpan.push(targetKeSheet(m, kirim));
+  });
+  // Target di perangkat yang halamannya belum ada di spreadsheet (baru dibuat di perangkat, atau halamannya dihapus dari
+  // spreadsheet) dikirim sehingga halamannya dibuat.
+  state.targets.forEach(l => { if (!apusT[l.id] && !adaHalaman.has(l.id)) simpan.push(targetKeSheet(l)); });
+  const hapus = Object.keys(apusT);
+  if (simpan.length || hapus.length || hapusRiwayat.length) {
+    for (let i = 0; i * 200 < Math.max(simpan.length, 1); i++) {
+      await permintaanSheet({ action: 'targets', simpan: simpan.slice(i * 200, i * 200 + 200), hapus: i ? [] : hapus, hapusRiwayat: i ? [] : hapusRiwayat });
+    }
+    // Baca ulang untuk memastikan halaman yang dikirim sudah ada di spreadsheet sebelum tanda-tanda sinkronisasi diperbarui.
+    const ulang = await permintaanSheet(null);
+    if (Array.isArray(ulang.targets)) daftar = ulang.targets;
+  }
+  // Catat baris riwayat yang terlihat di halaman spreadsheet (termasuk yang belum lengkap). Tanda hapus dibuang hanya bila
+  // halaman atau barisnya benar-benar sudah tidak ada; penghapusan yang dilakukan pengguna selama pengiriman tetap tersimpan.
+  const terlihat = {};
+  const idHalamanAkhir = new Set();
+  (Array.isArray(daftar) ? daftar : []).forEach(r => {
+    const id = String((r && r.id) || '').trim();
+    if (id) idHalamanAkhir.add(id);
+    (Array.isArray(r.riwayat) ? r.riwayat : []).forEach(x => { const k = String((x && x.id) || '').trim(); if (k) terlihat[k] = true; });
+  });
+  Object.keys(apusT).forEach(id => { if (!idHalamanAkhir.has(id)) delete apusT[id]; });
+  Object.keys(apusR).forEach(id => { if (!terlihat[id]) delete apusR[id]; });
+  S.remoteRiwayatIds = terlihat;
+  if (hasilById.size || tambahan.length) {
+    state.targets = state.targets.map(t => hasilById.get(t.id) || t).concat(tambahan);
+    saveTargetTabungan();
+  }
+  return dariSheet;
 }
 
 // ---------- Tampilan pada Beranda ----------
@@ -3881,7 +4492,7 @@ function tambahTargetContoh() {
   ];
   const ts = now();
   contoh.forEach((c, i) => {
-    const t = normalisasiTarget(Object.assign({}, c, { id: uid(), createdAt: ts + i, updatedAt: ts + i }));
+    const t = normalisasiTarget(Object.assign({}, c, { id: uid(), createdAt: ts + i, updatedAt: ts + i, metaUpdatedAt: ts + i }));
     if (t) state.targets.push(t);
   });
   saveTargetTabungan();
@@ -4083,8 +4694,8 @@ function muatDataContoh() {
   const pola = [
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
-    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
-    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BCA', sumberUang: 'Suami' },
+    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BCA', sumberUang: 'Suami', opsional: true },
+    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BRI', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
@@ -4096,7 +4707,7 @@ function muatDataContoh() {
     // (setor tunai) hanya pada sebagian bulan.
     { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
     { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang Dana', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke BCA', rekening: 'Tunai', rekeningTujuan: 'Rekening Bank', sumberUang: 'Istri', opsional: true }
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke BCA', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
@@ -4279,9 +4890,12 @@ function pasangEvent() {
     if (!state.tx.length) return muatDataContoh();
     konfirmasi('Tambah data contoh?', 'Transaksi contoh untuk 6 bulan akan ditambahkan ke data yang sudah ada.', muatDataContoh, 'Tambah');
   });
-  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi dan target tabungan di perangkat ini akan dihapus. Spreadsheet SpreadSheets tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan transaksi akan disinkronkan.', () => {
+  $('#btn-reset').addEventListener('click', () => konfirmasi('Hapus semua data?', 'Seluruh transaksi dan target tabungan di perangkat ini akan dihapus. Spreadsheet SpreadSheets tidak ikut terhapus kecuali Anda masih terhubung, karena penghapusan transaksi dan halaman target tabungan akan disinkronkan.', () => {
     const masihTerhubung = !!S.sheetUrl;
-    if (masihTerhubung) state.tx.forEach(t => { S.tombstones[t.id] = now(); });
+    if (masihTerhubung) {
+      state.tx.forEach(t => { S.tombstones[t.id] = now(); });
+      state.targets.forEach(t => { (S.tombstonesTarget || (S.tombstonesTarget = {}))[t.id] = now(); });
+    }
     state.tx = [];
     state.targets = []; state.targetRiwayatBuka = null;
     saveTx(); saveTargetTabungan(); saveSettings(); renderSemua();
