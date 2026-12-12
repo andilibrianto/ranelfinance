@@ -319,7 +319,7 @@ select.input { appearance: auto; }
 .tg-angka { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
 .tg-sel { min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
 .tg-sel dt { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
-.tg-sel dd { margin: 3px 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-sel dd { margin: 3px 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tg-sel dd.pos { color: var(--income); }
 .tg-label { margin-top: 12px; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .tg-rata { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -677,7 +677,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script: transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script (gratis, tanpa server): transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
       <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -696,9 +696,11 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Setiap target tabungan juga mendapat halaman sendiri di spreadsheet. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
-        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>eWallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
+        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
-        <p class="small muted">Target tabungan tersimpan di spreadsheet, masing-masing pada halaman sendiri yang dinamai mengikuti nama targetnya (misalnya <code>DP Rumah</code>). Pada halaman itu, baris 2 sampai 9 memuat keterangan target (nama, jumlah target, tenggat, sumber uang, catatan); di sebelahnya tertera jumlah yang sudah terkumpul, kekurangan, persentase, dan status "Tercapai", yang dihitung otomatis dari tabel riwayat di bawahnya. Keterangan target dan baris riwayat boleh diubah langsung di spreadsheet: ubah isinya, atau tambahkan baris kosong di bawah tabel dengan isi tanggal, <code>setor</code> atau <code>tarik</code> pada kolom jenis, jumlah (tanpa tanda negatif), dan catatan. Perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Target baru juga dapat dibuat dengan menyalin halaman target lama lalu mengubah keterangan dan riwayatnya. Menghapus target tetap dilakukan dari aplikasi, karena halaman target yang dihapus di spreadsheet akan dibuat ulang. Jangan mengubah sel identitas target (B2) maupun judul tabel pada baris ke-12.</p>
+        <p class="small muted">Target tabungan tersimpan di spreadsheet, masing-masing pada halaman sendiri yang dinamai mengikuti nama targetnya (misalnya <code>DP Rumah</code>). Pada halaman itu, baris 2 sampai 9 memuat keterangan target (nama, jumlah target, tenggat, sumber uang, catatan); di sebelahnya tertera jumlah yang sudah terkumpul, kekurangan, persentase, dan status "Tercapai", yang dihitung otomatis dari tabel riwayat di bawahnya.</p>
+        <p class="small muted">Keterangan target dan baris riwayat boleh diubah langsung di spreadsheet: ubah isinya, atau tambahkan baris kosong di bawah tabel dengan isi tanggal, <code>setor</code> atau <code>tarik</code> pada kolom jenis, jumlah (tanpa tanda negatif), dan catatan. Perubahan itu muncul di aplikasi pada pemeriksaan berikutnya.</p>
+        <p class="small muted">Target baru juga dapat dibuat dengan menyalin halaman target lama lalu mengubah keterangan dan riwayatnya. Menghapus target tetap dilakukan dari aplikasi, karena halaman target yang dihapus di spreadsheet akan dibuat ulang. Jangan mengubah sel identitas target (B2) maupun judul tabel pada baris ke-12.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
         <pre id="apps-script-view"></pre>
       </details>
@@ -739,7 +741,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Sumber Uang</h2>
-      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya; menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
+      <p class="muted small">Sumber uang adalah asal uang, misalnya <b>Uang Suami</b> dan <b>Uang Istri</b>. Sumber uang dipakai untuk menyaring transaksi serta pada grafik dan laporan. Mengganti nama akan menerapkan nama baru ke seluruh transaksi yang memakainya, menghapus dari daftar ini tidak mengubah transaksi yang sudah tercatat.</p>
       <div class="kat-list" id="sumber-list"></div>
       <form class="add-kategori" id="form-sumber">
         <input class="input" id="sumber-nama" placeholder="Sumber uang baru" maxlength="30" required>
@@ -2634,6 +2636,27 @@ function teksWaktuTarget(t, d) {
   if (!d.lamaHari || !d.bersih) return 'Rata-rata dan lamanya mencapai target belum dapat dihitung karena belum ada setoran atau tarik setelah saldo awal.';
   return 'Lamanya mencapai target belum dapat diperkirakan karena penarikan setelah saldo awal melebihi setorannya.';
 }
+// Angka besar (misalnya Rp 1.000.000.000) tidak selalu muat dalam satu baris pada layar sempit. Huruf angka pada kotak
+// rincian target diperkecil bertahap (paling kecil 11 px) sampai muat, dan diulang saat ukuran layar berubah.
+function pasangAngkaMuat(kartu) {
+  if (!kartu || typeof kartu.querySelectorAll !== 'function' || typeof getComputedStyle !== 'function') return;
+  kartu.querySelectorAll('.tg-sel dd').forEach((d) => {
+    if (!d.style) return;
+    d.style.fontSize = '';
+    let ukuran = parseFloat(getComputedStyle(d).fontSize);
+    while (ukuran > 11 && d.scrollWidth > d.clientWidth + 0.5) {
+      ukuran -= 0.5;
+      d.style.fontSize = ukuran + 'px';
+    }
+  });
+}
+if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function') {
+  let pengaturUkuranAngka = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(pengaturUkuranAngka);
+    pengaturUkuranAngka = setTimeout(() => pasangAngkaMuat(document.querySelector('#report-target')), 150);
+  });
+}
 // Satu kotak angka: keterangan di atas, nilainya di bawah.
 const kotakAngka = (label, nilai, kelas) => '<div class="tg-sel"><dt>' + label + '</dt><dd' + (kelas ? ' class="' + kelas + '"' : '') + '>' + nilai + '</dd></div>';
 // Rincian seluruh target pada Laporan: persentase capaian, uang yang terkumpul, kekurangan, rata-rata tabungan harian /
@@ -2702,6 +2725,7 @@ function renderLaporan() {
   $('#report-kat-masuk').innerHTML = htmlTabelKategori(perKategori(r.tx.filter(t => t.jenis === 'masuk')), r.masuk);
   $('#report-pindah').innerHTML = htmlTabelPindah(r.tx.filter(t => t.jenis === 'transfer'));
   $('#report-target').innerHTML = htmlRincianTargetLaporan();
+  pasangAngkaMuat($('#report-target'));
 
   const top = r.tx.filter(t => t.jenis === 'keluar').sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
   $('#report-top').innerHTML = top.length
@@ -4684,6 +4708,9 @@ function tampilView(nama) {
   $$('.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === nama));
   window.scrollTo({ top: 0 });
   if (nama === 'grafik') renderGrafik();
+  // Laporan biasanya digambar ulang selagi lembarnya tersembunyi, sehingga kotak angka rincian target belum berukuran.
+  // Angka yang kelewat lebar baru disesuaikan di sini, setelah lembar Laporan tampak.
+  if (nama === 'laporan') pasangAngkaMuat($('#report-target'));
 }
 
 function muatDataContoh() {
@@ -4693,8 +4720,8 @@ function muatDataContoh() {
   // memiliki sumber uang" di Pengaturan.
   const pola = [
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
-    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BRI', sumberUang: 'Istri' },
-    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BCA', sumberUang: 'Suami', opsional: true },
+    { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BCA', sumberUang: 'Istri' },
+    { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
     { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BRI', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
@@ -4706,8 +4733,8 @@ function muatDataContoh() {
     // Pindah saldo: uang berpindah antar rekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
     // (setor tunai) hanya pada sebagian bulan.
     { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang Dana', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke BCA', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
+    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang e-wallet', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
