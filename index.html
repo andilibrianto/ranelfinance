@@ -697,7 +697,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
   <section id="view-pengaturan" class="view" aria-label="Pengaturan">
     <div class="card settings-card">
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
-      <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script (gratis, tanpa server): transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
+      <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script: transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
       <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan (termasuk rencana menabung) di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -834,7 +834,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <button type="button" class="btn btn-ghost" id="tx-btn-ocr">📷 Foto Struk</button>
         <button type="submit" class="btn btn-primary" id="tx-btn-simpan">Simpan</button>
       </div>
-      <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Ini Pindah Saldo antar rekening</button>
+      <button type="button" class="btn btn-ghost hidden" id="tx-btn-pindah" style="width:100%;margin-top:8px">🔁 Pindah Saldo antar rekening</button>
       <button type="button" class="btn btn-danger-text hidden" id="tx-btn-hapus" style="width:100%;margin-top:8px">Hapus transaksi ini</button>
     </form>
   </div>
