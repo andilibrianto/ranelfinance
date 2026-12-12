@@ -1,4 +1,4 @@
-// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 5)
+// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 6)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
@@ -21,7 +21,11 @@
 // (tanggal, jenis setor atau tarik, jumlah tanpa tanda negatif). Nama halaman mengikuti nama target; halaman target yang dihapus
 // dari spreadsheet dibuat ulang oleh aplikasi, dan menghapus target dilakukan dari aplikasi. Jangan mengubah sel ID target (B2)
 // maupun judul tabel pada baris 12.
-var SCRIPT_VERSION = 5;
+// Perubahan versi 6: rencana menabung target (nominal yang disisihkan tiap hari, minggu, atau bulan) ikut disimpan pada
+// halaman targetnya, yaitu nominal pada sel E7 dan frekuensinya ("hari", "minggu", atau "bulan") pada sel E8, dengan labelnya
+// di kolom D. Letaknya di bawah ringkasan pada baris 3 sampai 6, sehingga keterangan target (baris 2 sampai 9) dan tabel
+// riwayat (baris 12 ke bawah) tidak bergeser. Kedua sel itu boleh diubah langsung di spreadsheet.
+var SCRIPT_VERSION = 6;
 var SHEET_NAME = 'Transaksi';
 var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
 var HEADERS_V2 = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
@@ -33,6 +37,10 @@ var TARGET_INFO = [['id', 'ID target'], ['nama', 'Nama target'], ['target', 'Jum
   ['sumberUang', 'Sumber uang'], ['catatan', 'Catatan'], ['createdAt', 'Dibuat'], ['updatedAt', 'Diperbarui']];
 var TARGET_ROW_HEAD = 12; // baris judul tabel riwayat; baris data mulai di bawahnya
 var TARGET_COLS = ['id', 'tanggal', 'jenis', 'jumlah', 'catatan'];
+// Rencana menabung pada halaman target: label di kolom D, nilainya di kolom E, mulai baris TARGET_RENCANA_BARIS (nominal, lalu
+// frekuensi). Baris 1 sampai 9 kolom A sampai E dibaca bersama-sama, jadi rencana ikut terbaca tanpa permintaan tambahan.
+var TARGET_RENCANA_BARIS = 7;
+var TARGET_LEBAR = 5; // jumlah kolom halaman target yang dipakai (A sampai E)
 var TARGET_JENIS_TARIK = ['tarik', 'tarikan', 'penarikan', 'ambil', 'keluar', 'withdraw'];
 var TARGET_JENIS_SETOR = ['setor', 'setoran', 'deposit', 'masuk', 'nabung'];
 
@@ -230,7 +238,7 @@ function adalahLembarTarget_(sh) {
   try { return adalahJudulTarget_(sh.getRange(1, 1, 1, 1).getValues()[0][0]); } catch (err) { return false; }
 }
 
-// Nama halaman mengikuti nama target dengan aturan Google Sheets: tidak boleh kosong, tidak lebih dari 100 huruf, tidak boleh
+// Nama halaman mengikuti nama target dengan aturan SpreadSheets: tidak boleh kosong, tidak lebih dari 100 huruf, tidak boleh
 // memuat [ ] : * ? / \ atau tanda petik, dan tidak boleh sama dengan nama halaman lain. Bila nama itu sudah dipakai halaman lain,
 // ditambahkan " (2)", " (3)", dan seterusnya. "kecuali" = halaman yang boleh memakai nama itu (halaman target itu sendiri).
 function namaDasarTarget_(nama) {
@@ -330,14 +338,24 @@ function bacaRiwayatTarget_(sh) {
   });
 }
 
-// Isi satu halaman target: keterangan target (baris 2 sampai 9) dan daftar riwayatnya. "atas" = isi kolom A dan B pada baris 1
-// sampai 9 yang sudah dibaca (lihat bacaSemuaTarget_); bila tidak diberikan, dibaca di sini.
+// Bagian atas halaman target (baris 1 sampai 9, kolom A sampai E) dibaca sekali. Halaman yang kolomnya belum sampai E (misalnya
+// dibuat sendiri di spreadsheet dengan sedikit kolom) dibaca dengan dua kolom saja; kolomnya dilengkapi saat halaman itu ditulis.
+function bacaAtasTarget_(sh) {
+  try { return sh.getRange(1, 1, TARGET_INFO.length + 1, TARGET_LEBAR).getValues(); }
+  catch (err) { return sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); }
+}
+
+// Isi satu halaman target: keterangan target (baris 2 sampai 9), rencana menabung (E7 dan E8), dan daftar riwayatnya. "atas" =
+// isi kolom A sampai E pada baris 1 sampai 9 yang sudah dibaca (lihat bacaSemuaTarget_); bila tidak diberikan, dibaca di sini.
 function bacaTarget_(sh, atas) {
-  if (!atas) {
-    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { atas = []; }
-  }
+  if (!atas) atas = bacaAtasTarget_(sh);
   var o = {};
   TARGET_INFO.forEach(function (k, i) { o[k[0]] = atas[i + 1] ? asText_(atas[i + 1][1]) : ''; });
+  // Rencana menabung: nominal pada kolom E baris 7 dan frekuensinya pada kolom E baris 8. Halaman buatan versi 5 belum memuatnya
+  // (kosong), yang berarti target itu tidak mempunyai rencana.
+  var selRencana_ = function (baris) { var r = atas[baris - 1]; return r && r.length > 4 ? asText_(r[4]) : ''; };
+  o.rencanaNominal = selRencana_(TARGET_RENCANA_BARIS);
+  o.rencanaSatuan = selRencana_(TARGET_RENCANA_BARIS + 1);
   // Waktu "Dibuat" dan "Diperbarui" yang kosong atau tidak terbaca (halaman dibuat sendiri, atau selnya terhapus) diisi ulang.
   // Tanpa waktu "Diperbarui", perubahan keterangan yang dibuat di halaman tidak dapat dibedakan dari keadaan yang sudah
   // tersinkronkan.
@@ -361,7 +379,7 @@ function bacaSemuaTarget_() {
   var index = {}, hasil = [];
   SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sh) {
     var atas;
-    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { return; }
+    try { atas = bacaAtasTarget_(sh); } catch (err) { return; }
     if (!adalahJudulTarget_(atas[0][0])) return;
     var id = String(asText_(atas[1][1]).trim());
     if (!id || index[id]) {
@@ -379,6 +397,7 @@ function bacaSemuaTarget_() {
 // tabel riwayat. Rumus ringkasan menghitung sendiri dari baris riwayat, sehingga nilainya di lembar tetap mutakhir.
 function kerangkaTarget_(sh) {
   var k = '$C$' + TARGET_ROW_AWAL + ':$C', j = '$D$' + TARGET_ROW_AWAL + ':$D';
+  if (sh.getMaxColumns() < TARGET_LEBAR) sh.insertColumnsAfter(sh.getMaxColumns(), TARGET_LEBAR - sh.getMaxColumns());
   sh.getRange(1, 1, 1, 1).setValues([[TARGET_TITLE]]);
   sh.getRange(2, 1, TARGET_INFO.length, 1).setValues(TARGET_INFO.map(function (x) { return [x[1]]; }));
   sh.getRange(3, 4, 4, 2).setValues([
@@ -387,12 +406,14 @@ function kerangkaTarget_(sh) {
     ['Persentase', '=IF($B$4>0,E3/$B$4,0)'],
     ['Status', '=IF(E3>=$B$4,"Tercapai","Belum tercapai")']
   ]);
+  sh.getRange(TARGET_RENCANA_BARIS, 4, 2, 1).setValues([['Rencana menabung (Rp)'], ['Frekuensi menabung']]);
   sh.getRange(TARGET_ROW_HEAD - 1, 1, 1, 1).setValues([['Riwayat setor dan tarik. Tanggal ditulis YYYY-MM-DD; jenis: setor atau tarik; jumlah tanpa tanda negatif.']]);
   sh.getRange(TARGET_ROW_HEAD, 1, 1, TARGET_COLS.length).setValues([TARGET_COLS]);
   sh.getRange(4, 2, 1, 1).setNumberFormat('#,##0');
   sh.getRange(5, 2, 1, 1).setNumberFormat('yyyy-mm-dd');
   sh.getRange(3, 5, 2, 1).setNumberFormat('#,##0');
   sh.getRange(5, 5, 1, 1).setNumberFormat('0.0%');
+  sh.getRange(TARGET_RENCANA_BARIS, 5, 1, 1).setNumberFormat('#,##0');
   var barisFormat = Math.max(1, Math.min(2000, sh.getMaxRows() - TARGET_ROW_AWAL + 1)); // tidak melewati jumlah baris halaman
   sh.getRange(TARGET_ROW_AWAL, 2, barisFormat, 1).setNumberFormat('yyyy-mm-dd');
   sh.getRange(TARGET_ROW_AWAL, 4, barisFormat, 1).setNumberFormat('#,##0');
@@ -425,6 +446,9 @@ function tulisTarget_(index, t) {
     return [v === undefined || v === null ? '' : String(v)];
   });
   sh.getRange(2, 2, TARGET_INFO.length, 1).setValues(isi);
+  // Rencana menabung: nominal ditulis sebagai angka (0 bila tidak ada rencana) dan frekuensinya sebagai teks. Aplikasi versi
+  // lama tidak mengirim keduanya, sehingga rencana pada halaman itu dikosongkan.
+  sh.getRange(TARGET_RENCANA_BARIS, 5, 2, 1).setValues([[Number(t.rencanaNominal) || 0], [String(t.rencanaSatuan === undefined || t.rencanaSatuan === null ? '' : t.rencanaSatuan).trim()]]);
   // Baris yang baru diketik pengguna (belum berid) diberi id lebih dahulu agar tidak tertimpa baris yang dikirim aplikasi.
   var tabel = bacaTabelTarget_(sh);
   var posisi = {};
@@ -452,12 +476,14 @@ function tulisTarget_(index, t) {
   }
 }
 
-// Perubahan yang dibuat langsung pada halaman target: bila pengguna mengubah keterangan target (kolom B baris 3 sampai 7),
-// waktu "Diperbarui" (B9) dicatat ulang agar aplikasi mengetahui adanya perubahan. Baris riwayat yang diubah dilengkapi seperti
-// pada pembacaan (id untuk baris baru, jenis dibakukan), dan baris hasil salin yang id-nya sama dengan baris lain diberi id baru.
+// Perubahan yang dibuat langsung pada halaman target: bila pengguna mengubah keterangan target (kolom B baris 3 sampai 7)
+// atau rencana menabung (kolom E baris 7 dan 8), waktu "Diperbarui" (B9) dicatat ulang agar aplikasi mengetahui adanya
+// perubahan. Baris riwayat yang diubah dilengkapi seperti pada pembacaan (id untuk baris baru, jenis dibakukan), dan baris
+// hasil salin yang id-nya sama dengan baris lain diberi id baru.
 function suntingLembarTarget_(sh, range) {
   var c1 = range.getColumn(), c2 = range.getLastColumn(), r1 = range.getRow(), r2 = range.getLastRow();
-  if (c1 <= 2 && c2 >= 2 && r1 <= 7 && r2 >= 3) sh.getRange(9, 2, 1, 1).setValues([[String(Date.now())]]);
+  var ubahKeterangan = (c1 <= 2 && c2 >= 2 && r1 <= 7 && r2 >= 3) || (c1 <= TARGET_LEBAR && c2 >= TARGET_LEBAR && r1 <= TARGET_RENCANA_BARIS + 1 && r2 >= TARGET_RENCANA_BARIS);
+  if (ubahKeterangan) sh.getRange(9, 2, 1, 1).setValues([[String(Date.now())]]);
   var awal = Math.max(r1, TARGET_ROW_AWAL), akhir = Math.min(r2, sh.getLastRow(), awal + 199);
   if (awal > akhir || c1 > TARGET_COLS.length) return;
   var data = sh.getRange(awal, 1, akhir - awal + 1, TARGET_COLS.length).getValues();
@@ -569,7 +595,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke SpreadSheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }

@@ -186,6 +186,22 @@ select.input { appearance: auto; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 /* Baris dua kolom yang salah satu kolomnya disembunyikan: kolom yang tersisa memenuhi lebar (form ubah target tabungan). */
 .row2.satu-kolom { grid-template-columns: 1fr; }
+/* Form target tabungan memuat lima baris isian dan keterangan hasil perhitungan yang panjang. Jarak antar-barisnya dibuat
+   rapat supaya tombol Simpan tetap terlihat tanpa menggulir lembar pada ponsel (lebar 360 px dan 375 px). */
+#form-target .field { margin-bottom: 6px; gap: 5px; }
+#form-target .input { padding: 9px 12px; }
+/* Kotak tanggal "Tenggat" tidak bisa dibuat lebih sempit daripada isinya (176 px), sehingga pada ponsel kotak "Sumber uang" di
+   sebelahnya hanya tersisa 140–155 px. Pada layar di bawah 360 px kedua isian itu diletakkan pada baris terpisah, karena di
+   lebar itu kotak pilihan hanya tersisa 100–120 px dan tulisan pilihannya terpotong. */
+@media (max-width: 359px) { #tg-baris-tenggat { grid-template-columns: minmax(0, 1fr); } }
+/* Pada ponsel label "Sumber uang (opsional)" terlipat dua baris karena kolomnya sempit; isian kedua kolom tetap sejajar. */
+#tg-baris-tenggat .field { justify-content: flex-end; }
+#modal-target .sheet-head { margin-bottom: 8px; }
+/* Tombol Simpan (dan, saat mengubah target, tombol Hapus di sebelahnya) berbagi satu baris; tombol Simpan sendirian memenuhi
+   lebar baris itu. Tombol Hapus hanya selebar tulisannya supaya tulisannya tidak terlipat dan tombol Simpan tetap luas. */
+#form-target .sheet-actions { display: flex; }
+#form-target .sheet-actions .btn { flex: 1 1 0; min-width: 0; }
+#form-target #tg-btn-hapus { flex: 0 1 auto; padding-left: 10px; padding-right: 10px; }
 
 .btn {
   display: inline-flex;
@@ -292,6 +308,10 @@ select.input { appearance: auto; }
 .target-jumlah { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: .9rem; }
 .target-badge { padding: 1px 8px; border-radius: 999px; background: var(--income-soft); color: var(--income); font-size: .72rem; font-weight: 700; }
 .target-sisa { margin-top: 2px; overflow-wrap: anywhere; }
+/* Baris rencana menabung pada kartu target: hijau bila rencananya cukup untuk mencapai target tepat pada tenggat, warna peringatan bila kurang. */
+.target-rencana { margin-top: 2px; overflow-wrap: anywhere; }
+.target-rencana.cukup { color: var(--income); }
+.target-rencana.kurang { color: var(--warn); }
 .target-aksi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .target-aksi .btn { flex: 1 1 auto; }
 .target-riwayat { margin-top: 8px; }
@@ -679,7 +699,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
       <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script (gratis, tanpa server): transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
-      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan (termasuk rencana menabung) di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -696,9 +716,9 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <p class="small muted">Alamat yang dibutuhkan berbentuk <code>https://script.google.com/macros/s/AKfycb…/exec</code>. Jangan memakai alamat di bilah alamat browser setelah aplikasi web dibuka (berawalan <code>script.googleusercontent.com</code>), alamat editor skrip, atau alamat berakhiran <code>/dev</code>; alamat <code>/dev</code> hanya berfungsi saat Anda login sebagai pemilik skrip.</p>
         <p class="small muted">Lembar bernama <code>Transaksi</code> akan dibuat otomatis saat pertama kali tersambung. Setiap target tabungan juga mendapat halaman sendiri di spreadsheet. Jika URL berubah setelah Anda mengedit kode, pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i> agar URL tetap sama.</p>
         <p class="small muted">Data juga boleh diubah langsung di lembar <code>Transaksi</code>: isi kolom jenis (masuk atau keluar), tanggal, kategori, jumlah, dan catatan lalu perubahan itu muncul di aplikasi pada pemeriksaan berikutnya. Untuk menambah transaksi, tulis tanggal dan jumlah pada baris baru di bawah data (tulis <code>masuk</code> pada kolom jenis bila itu pemasukan). Menghapus baris di lembar juga menghapus transaksinya di aplikasi. Jangan mengubah kolom <code>id</code> maupun baris judul.</p>
-        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>E-Wallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
+        <p class="small muted">Kolom <code>rekening</code> dan <code>sumberUang</code> juga boleh diisi langsung. Rekening adalah tempat uang disimpan (misalnya <code>Tunai</code>, <code>Rekening Bank</code>, <code>eWallet</code>); baris yang kolom rekeningnya kosong dihitung sebagai uang tunai. Sumber uang adalah asal uang (misalnya <code>Suami</code> atau <code>Istri</code>). Nama yang belum ada di daftar Pengaturan tetap ditampilkan: nama yang mengandung kata <code>tunai</code> atau <code>cash</code> dikelompokkan sebagai tunai, nama lain sebagai non-tunai.</p>
         <p class="small muted">Untuk mencatat pindah saldo langsung di lembar, tulis <code>transfer</code> (atau <code>pindah saldo</code>) pada kolom jenis, isi rekening asal pada kolom <code>rekening</code> dan rekening tujuan pada kolom <code>rekeningTujuan</code>. Rekening asal dan tujuan harus berbeda; bila sama atau kolom tujuannya kosong, baris itu tetap ditampilkan tetapi tidak mengubah saldo rekening mana pun.</p>
-        <p class="small muted">Target tabungan tersimpan di spreadsheet, masing-masing pada halaman sendiri yang dinamai mengikuti nama targetnya (misalnya <code>DP Rumah</code>). Pada halaman itu, baris 2 sampai 9 memuat keterangan target (nama, jumlah target, tenggat, sumber uang, catatan); di sebelahnya tertera jumlah yang sudah terkumpul, kekurangan, persentase, dan status "Tercapai", yang dihitung otomatis dari tabel riwayat di bawahnya.</p>
+        <p class="small muted">Target tabungan tersimpan di spreadsheet, masing-masing pada halaman sendiri yang dinamai mengikuti nama targetnya (misalnya <code>DP Rumah</code>). Pada halaman itu, baris 2 sampai 9 memuat keterangan target (nama, jumlah target, tenggat, sumber uang, catatan); di sebelahnya tertera rencana menabung (nominal dan frekuensinya, boleh diubah langsung) serta jumlah yang sudah terkumpul, kekurangan, persentase, dan status "Tercapai", yang dihitung otomatis dari tabel riwayat di bawahnya.</p>
         <p class="small muted">Keterangan target dan baris riwayat boleh diubah langsung di spreadsheet: ubah isinya, atau tambahkan baris kosong di bawah tabel dengan isi tanggal, <code>setor</code> atau <code>tarik</code> pada kolom jenis, jumlah (tanpa tanda negatif), dan catatan. Perubahan itu muncul di aplikasi pada pemeriksaan berikutnya.</p>
         <p class="small muted">Target baru juga dapat dibuat dengan menyalin halaman target lama lalu mengubah keterangan dan riwayatnya. Menghapus target tetap dilakukan dari aplikasi, karena halaman target yang dihapus di spreadsheet akan dibuat ulang. Jangan mengubah sel identitas target (B2) maupun judul tabel pada baris ke-12.</p>
         <div class="code-head"><span>Kode Apps Script</span><button class="btn btn-ghost btn-sm" id="btn-copy-script" type="button">Salin kode</button></div>
@@ -920,16 +940,29 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
         <label class="field"><span>Jumlah yang ingin dicapai (Rp)</span><input id="tg-target" class="input" inputmode="decimal" placeholder="0" autocomplete="off" required></label>
         <label class="field" id="tg-awal-field"><span>Sudah terkumpul (Rp, opsional)</span><input id="tg-awal" class="input" inputmode="decimal" placeholder="0" autocomplete="off"></label>
       </div>
-      <div class="row2">
+      <!-- Kotak tanggal tidak bisa dibuat lebih sempit daripada isinya (176 px), jadi pada ponsel kotak "Sumber uang" di sebelahnya
+           hanya tersisa 140–155 px. Karena itu pilihan kosongnya diberi tulisan pendek ("Semua"); bila pilihan yang terpilih tidak
+           muat, baris ini dibuat satu kolom oleh sesuaikanBarisTenggat (app-7-target.js), dan pada layar di bawah 360 px kedua
+           isian ini selalu diletakkan pada baris terpisah (gaya #tg-baris-tenggat di styles.css). -->
+      <div class="row2" id="tg-baris-tenggat">
         <label class="field"><span>Tenggat (opsional)</span><input id="tg-tenggat" class="input" type="date"></label>
         <label class="field"><span>Sumber uang (opsional)</span><select id="tg-sumber" class="input"></select></label>
       </div>
+      <!-- Rencana menabung (opsional): nominal yang berencana disisihkan, dan frekuensinya (tiap hari, minggu, atau bulan). Pilihan
+           frekuensinya ditulis singkat (Harian, Mingguan, Bulanan) supaya tidak terpotong pada ponsel, karena kotak pilihan bawaan
+           peramban memotong tulisan yang lebih lebar dari kotaknya tanpa tanda elipsis. -->
+      <div class="row2">
+        <label class="field"><span>Rencana menabung (Rp)</span><input id="tg-rencana" class="input" inputmode="decimal" placeholder="Opsional" autocomplete="off" aria-describedby="tg-hasil"></label>
+        <label class="field"><span>Frekuensi</span><select id="tg-satuan" class="input" aria-label="Frekuensi menabung"><option value="hari">Harian</option><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option></select></label>
+      </div>
       <label class="field"><span>Catatan (opsional)</span><input id="tg-catatan" class="input" placeholder="Contoh: cicilan setiap tanggal 1" maxlength="200"></label>
       <p class="small muted" id="tg-hasil"></p>
+      <!-- Saat mengubah target, tombol Hapus terletak di samping tombol Simpan (bukan di bawahnya seperti pada form lain), supaya
+           kedua tombol tetap terlihat tanpa menggulir pada ponsel: form ini memuat lima baris isian dan keterangan perhitungan. -->
       <div class="sheet-actions">
+        <button type="button" class="btn btn-danger-text hidden" id="tg-btn-hapus">Hapus target ini</button>
         <button type="submit" class="btn btn-primary" id="tg-btn-simpan">Simpan</button>
       </div>
-      <button type="button" class="btn btn-danger-text hidden" id="tg-btn-hapus" style="width:100%;margin-top:8px">Hapus target ini</button>
     </form>
   </div>
 </div>
@@ -974,7 +1007,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 
 <!-- Kode yang ditempel pengguna ke Google Apps Script (dibaca aplikasi untuk ditampilkan & disalin) -->
 <script type="text/plain" id="apps-script-src">
-// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 5)
+// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 6)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
@@ -997,7 +1030,11 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
 // (tanggal, jenis setor atau tarik, jumlah tanpa tanda negatif). Nama halaman mengikuti nama target; halaman target yang dihapus
 // dari spreadsheet dibuat ulang oleh aplikasi, dan menghapus target dilakukan dari aplikasi. Jangan mengubah sel ID target (B2)
 // maupun judul tabel pada baris 12.
-var SCRIPT_VERSION = 5;
+// Perubahan versi 6: rencana menabung target (nominal yang disisihkan tiap hari, minggu, atau bulan) ikut disimpan pada
+// halaman targetnya, yaitu nominal pada sel E7 dan frekuensinya ("hari", "minggu", atau "bulan") pada sel E8, dengan labelnya
+// di kolom D. Letaknya di bawah ringkasan pada baris 3 sampai 6, sehingga keterangan target (baris 2 sampai 9) dan tabel
+// riwayat (baris 12 ke bawah) tidak bergeser. Kedua sel itu boleh diubah langsung di spreadsheet.
+var SCRIPT_VERSION = 6;
 var SHEET_NAME = 'Transaksi';
 var HEADERS = ['id', 'jenis', 'tanggal', 'kategori', 'jumlah', 'catatan', 'sumber', 'createdAt', 'updatedAt', 'rekening', 'sumberUang', 'rekeningTujuan'];
 var HEADERS_V2 = HEADERS.slice(0, 9); // susunan kolom sampai versi 2
@@ -1009,6 +1046,10 @@ var TARGET_INFO = [['id', 'ID target'], ['nama', 'Nama target'], ['target', 'Jum
   ['sumberUang', 'Sumber uang'], ['catatan', 'Catatan'], ['createdAt', 'Dibuat'], ['updatedAt', 'Diperbarui']];
 var TARGET_ROW_HEAD = 12; // baris judul tabel riwayat; baris data mulai di bawahnya
 var TARGET_COLS = ['id', 'tanggal', 'jenis', 'jumlah', 'catatan'];
+// Rencana menabung pada halaman target: label di kolom D, nilainya di kolom E, mulai baris TARGET_RENCANA_BARIS (nominal, lalu
+// frekuensi). Baris 1 sampai 9 kolom A sampai E dibaca bersama-sama, jadi rencana ikut terbaca tanpa permintaan tambahan.
+var TARGET_RENCANA_BARIS = 7;
+var TARGET_LEBAR = 5; // jumlah kolom halaman target yang dipakai (A sampai E)
 var TARGET_JENIS_TARIK = ['tarik', 'tarikan', 'penarikan', 'ambil', 'keluar', 'withdraw'];
 var TARGET_JENIS_SETOR = ['setor', 'setoran', 'deposit', 'masuk', 'nabung'];
 
@@ -1306,14 +1347,24 @@ function bacaRiwayatTarget_(sh) {
   });
 }
 
-// Isi satu halaman target: keterangan target (baris 2 sampai 9) dan daftar riwayatnya. "atas" = isi kolom A dan B pada baris 1
-// sampai 9 yang sudah dibaca (lihat bacaSemuaTarget_); bila tidak diberikan, dibaca di sini.
+// Bagian atas halaman target (baris 1 sampai 9, kolom A sampai E) dibaca sekali. Halaman yang kolomnya belum sampai E (misalnya
+// dibuat sendiri di spreadsheet dengan sedikit kolom) dibaca dengan dua kolom saja; kolomnya dilengkapi saat halaman itu ditulis.
+function bacaAtasTarget_(sh) {
+  try { return sh.getRange(1, 1, TARGET_INFO.length + 1, TARGET_LEBAR).getValues(); }
+  catch (err) { return sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); }
+}
+
+// Isi satu halaman target: keterangan target (baris 2 sampai 9), rencana menabung (E7 dan E8), dan daftar riwayatnya. "atas" =
+// isi kolom A sampai E pada baris 1 sampai 9 yang sudah dibaca (lihat bacaSemuaTarget_); bila tidak diberikan, dibaca di sini.
 function bacaTarget_(sh, atas) {
-  if (!atas) {
-    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { atas = []; }
-  }
+  if (!atas) atas = bacaAtasTarget_(sh);
   var o = {};
   TARGET_INFO.forEach(function (k, i) { o[k[0]] = atas[i + 1] ? asText_(atas[i + 1][1]) : ''; });
+  // Rencana menabung: nominal pada kolom E baris 7 dan frekuensinya pada kolom E baris 8. Halaman buatan versi 5 belum memuatnya
+  // (kosong), yang berarti target itu tidak mempunyai rencana.
+  var selRencana_ = function (baris) { var r = atas[baris - 1]; return r && r.length > 4 ? asText_(r[4]) : ''; };
+  o.rencanaNominal = selRencana_(TARGET_RENCANA_BARIS);
+  o.rencanaSatuan = selRencana_(TARGET_RENCANA_BARIS + 1);
   // Waktu "Dibuat" dan "Diperbarui" yang kosong atau tidak terbaca (halaman dibuat sendiri, atau selnya terhapus) diisi ulang.
   // Tanpa waktu "Diperbarui", perubahan keterangan yang dibuat di halaman tidak dapat dibedakan dari keadaan yang sudah
   // tersinkronkan.
@@ -1337,7 +1388,7 @@ function bacaSemuaTarget_() {
   var index = {}, hasil = [];
   SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sh) {
     var atas;
-    try { atas = sh.getRange(1, 1, TARGET_INFO.length + 1, 2).getValues(); } catch (err) { return; }
+    try { atas = bacaAtasTarget_(sh); } catch (err) { return; }
     if (!adalahJudulTarget_(atas[0][0])) return;
     var id = String(asText_(atas[1][1]).trim());
     if (!id || index[id]) {
@@ -1355,6 +1406,7 @@ function bacaSemuaTarget_() {
 // tabel riwayat. Rumus ringkasan menghitung sendiri dari baris riwayat, sehingga nilainya di lembar tetap mutakhir.
 function kerangkaTarget_(sh) {
   var k = '$C$' + TARGET_ROW_AWAL + ':$C', j = '$D$' + TARGET_ROW_AWAL + ':$D';
+  if (sh.getMaxColumns() < TARGET_LEBAR) sh.insertColumnsAfter(sh.getMaxColumns(), TARGET_LEBAR - sh.getMaxColumns());
   sh.getRange(1, 1, 1, 1).setValues([[TARGET_TITLE]]);
   sh.getRange(2, 1, TARGET_INFO.length, 1).setValues(TARGET_INFO.map(function (x) { return [x[1]]; }));
   sh.getRange(3, 4, 4, 2).setValues([
@@ -1363,12 +1415,14 @@ function kerangkaTarget_(sh) {
     ['Persentase', '=IF($B$4>0,E3/$B$4,0)'],
     ['Status', '=IF(E3>=$B$4,"Tercapai","Belum tercapai")']
   ]);
+  sh.getRange(TARGET_RENCANA_BARIS, 4, 2, 1).setValues([['Rencana menabung (Rp)'], ['Frekuensi menabung']]);
   sh.getRange(TARGET_ROW_HEAD - 1, 1, 1, 1).setValues([['Riwayat setor dan tarik. Tanggal ditulis YYYY-MM-DD; jenis: setor atau tarik; jumlah tanpa tanda negatif.']]);
   sh.getRange(TARGET_ROW_HEAD, 1, 1, TARGET_COLS.length).setValues([TARGET_COLS]);
   sh.getRange(4, 2, 1, 1).setNumberFormat('#,##0');
   sh.getRange(5, 2, 1, 1).setNumberFormat('yyyy-mm-dd');
   sh.getRange(3, 5, 2, 1).setNumberFormat('#,##0');
   sh.getRange(5, 5, 1, 1).setNumberFormat('0.0%');
+  sh.getRange(TARGET_RENCANA_BARIS, 5, 1, 1).setNumberFormat('#,##0');
   var barisFormat = Math.max(1, Math.min(2000, sh.getMaxRows() - TARGET_ROW_AWAL + 1)); // tidak melewati jumlah baris halaman
   sh.getRange(TARGET_ROW_AWAL, 2, barisFormat, 1).setNumberFormat('yyyy-mm-dd');
   sh.getRange(TARGET_ROW_AWAL, 4, barisFormat, 1).setNumberFormat('#,##0');
@@ -1401,6 +1455,9 @@ function tulisTarget_(index, t) {
     return [v === undefined || v === null ? '' : String(v)];
   });
   sh.getRange(2, 2, TARGET_INFO.length, 1).setValues(isi);
+  // Rencana menabung: nominal ditulis sebagai angka (0 bila tidak ada rencana) dan frekuensinya sebagai teks. Aplikasi versi
+  // lama tidak mengirim keduanya, sehingga rencana pada halaman itu dikosongkan.
+  sh.getRange(TARGET_RENCANA_BARIS, 5, 2, 1).setValues([[Number(t.rencanaNominal) || 0], [String(t.rencanaSatuan === undefined || t.rencanaSatuan === null ? '' : t.rencanaSatuan).trim()]]);
   // Baris yang baru diketik pengguna (belum berid) diberi id lebih dahulu agar tidak tertimpa baris yang dikirim aplikasi.
   var tabel = bacaTabelTarget_(sh);
   var posisi = {};
@@ -1428,12 +1485,14 @@ function tulisTarget_(index, t) {
   }
 }
 
-// Perubahan yang dibuat langsung pada halaman target: bila pengguna mengubah keterangan target (kolom B baris 3 sampai 7),
-// waktu "Diperbarui" (B9) dicatat ulang agar aplikasi mengetahui adanya perubahan. Baris riwayat yang diubah dilengkapi seperti
-// pada pembacaan (id untuk baris baru, jenis dibakukan), dan baris hasil salin yang id-nya sama dengan baris lain diberi id baru.
+// Perubahan yang dibuat langsung pada halaman target: bila pengguna mengubah keterangan target (kolom B baris 3 sampai 7)
+// atau rencana menabung (kolom E baris 7 dan 8), waktu "Diperbarui" (B9) dicatat ulang agar aplikasi mengetahui adanya
+// perubahan. Baris riwayat yang diubah dilengkapi seperti pada pembacaan (id untuk baris baru, jenis dibakukan), dan baris
+// hasil salin yang id-nya sama dengan baris lain diberi id baru.
 function suntingLembarTarget_(sh, range) {
   var c1 = range.getColumn(), c2 = range.getLastColumn(), r1 = range.getRow(), r2 = range.getLastRow();
-  if (c1 <= 2 && c2 >= 2 && r1 <= 7 && r2 >= 3) sh.getRange(9, 2, 1, 1).setValues([[String(Date.now())]]);
+  var ubahKeterangan = (c1 <= 2 && c2 >= 2 && r1 <= 7 && r2 >= 3) || (c1 <= TARGET_LEBAR && c2 >= TARGET_LEBAR && r1 <= TARGET_RENCANA_BARIS + 1 && r2 >= TARGET_RENCANA_BARIS);
+  if (ubahKeterangan) sh.getRange(9, 2, 1, 1).setValues([[String(Date.now())]]);
   var awal = Math.max(r1, TARGET_ROW_AWAL), akhir = Math.min(r2, sh.getLastRow(), awal + 199);
   if (awal > akhir || c1 > TARGET_COLS.length) return;
   var data = sh.getRange(awal, 1, akhir - awal + 1, TARGET_COLS.length).getValues();
@@ -1588,7 +1647,7 @@ const SET_KEY = 'catatuang.settings.v1';
 // Target tabungan baru ditambahkan setelah aplikasi berganti nama, jadi kuncinya memakai nama baru.
 const TARGET_KEY = 'ranel-finance.target.v1';
 const NAMA_APLIKASI = 'Ranel Finance';
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const KATEGORI_DEFAULT = {
   keluar: [
     { nama: 'Makanan & Minuman', ikon: '🍜' }, { nama: 'Transportasi', ikon: '🚗' },
@@ -2659,8 +2718,10 @@ if (typeof window !== 'undefined' && window && typeof window.addEventListener ==
 }
 // Satu kotak angka: keterangan di atas, nilainya di bawah.
 const kotakAngka = (label, nilai, kelas) => '<div class="tg-sel"><dt>' + label + '</dt><dd' + (kelas ? ' class="' + kelas + '"' : '') + '>' + nilai + '</dd></div>';
-// Rincian seluruh target pada Laporan: persentase capaian, uang yang terkumpul, kekurangan, rata-rata tabungan harian /
-// mingguan / bulanan, perkiraan lamanya mencapai target, dan setor serta tarik pada bulan laporan. Angka rata-rata dihitung sampai
+// Rincian seluruh target pada Laporan: persentase capaian, uang yang terkumpul, kekurangan, nominal yang mesti disisihkan agar
+// tercapai tepat pada tenggat (per hari, minggu, bulan) bagi target yang belum mempunyai rencana menabung, hasil rencana menabung
+// bila ada, rata-rata tabungan harian / mingguan /
+// bulanan, perkiraan lamanya mencapai target, dan setor serta tarik pada bulan laporan. Angka rata-rata dihitung sampai
 // hari ini (bukan hanya bulan laporan) agar perkiraannya tetap menggambarkan kebiasaan menabung sejak catatan pertama target.
 function htmlRincianTargetLaporan() {
   const daftar = state.targets.slice().sort((a, b) => a.createdAt - b.createdAt || a.nama.localeCompare(b.nama));
@@ -2678,12 +2739,20 @@ function htmlRincianTargetLaporan() {
     const tarik = bulanIni.filter(r => r.jumlah < 0).reduce((a, r) => a - r.jumlah, 0);
     const meta = [t.sumberUang ? 'Sumber uang ' + esc(t.sumberUang) : '', t.tenggat ? 'Tenggat ' + fmtTanggal(t.tenggat) : 'Tanpa tenggat'].filter(Boolean).join(' · ');
     const adaRata = d.harian > 0, lebih = Math.max(0, d.terkumpul - t.target);
+    // Nominal yang mesti disisihkan agar tercapai tepat pada tenggat (tiga frekuensi) hanya bagi target yang belum mempunyai
+    // rencana menabung, seperti pada form dan kartu target. Bila target mempunyai rencana, hasilnya dituliskan sebagai satu
+    // kalimat (cukup atau kurang berapa, dan nominal yang sebenarnya diperlukan; lihat teksRencanaTarget).
+    const rencana = hitungRencanaTarget(t, hariIni), teksRencana = rencana.satuan ? teksRencanaTarget(rencana, true) : '';
+    const perluTenggat = rencana.hari > 0 && rencana.sisa > 0 && !rencana.satuan;
     return '<div class="tg-item' + (d.tercapai ? ' tercapai' : '') + '">' +
       '<div class="tg-atas"><span class="tg-nama">' + esc(t.nama) + '</span>' + (d.tercapai ? '<span class="target-badge">Tercapai</span>' : '') + '<span class="tg-persen">' + esc(d.persen) + '</span></div>' +
       '<div class="small muted tg-meta">' + esc(meta) + '</div>' +
       '<div class="target-bar"><div class="target-isi' + (lebar > 0 ? ' ada' : '') + '" style="width:' + lebar + '%"></div></div>' +
       '<dl class="tg-angka">' + kotakAngka('Total tabungan terkumpul', fmtUang(d.terkumpul), 'pos') + kotakAngka('Jumlah target', fmtUang(t.target)) +
       kotakAngka('Persentase tercapai', esc(d.persen)) + kotakAngka('Kekurangan', d.sisa > 0 ? fmtUang(d.sisa) : fmtUang(0) + (lebih ? ' (lebih ' + fmtUang(lebih) + ')' : ''), d.sisa > 0 ? '' : 'pos') + '</dl>' +
+      (perluTenggat ? '<div class="tg-label">Agar tercapai pada tenggat ' + esc(fmtTanggal(t.tenggat)) + ' (' + rencana.hari + ' hari lagi), perlu menabung</div>' +
+        '<dl class="tg-angka tg-rata">' + kotakAngka('Per hari', fmtUang(rencana.perlu.hari)) + kotakAngka('Per minggu', fmtUang(rencana.perlu.minggu)) + kotakAngka('Per bulan', fmtUang(rencana.perlu.bulan)) + '</dl>' : '') +
+      (teksRencana ? '<p class="small muted tg-cat tg-rencana">' + esc(teksRencana) + '</p>' : '') +
       '<div class="tg-label">Rata-rata nominal tabungan</div>' +
       '<dl class="tg-angka tg-rata">' + kotakAngka('Harian', adaRata ? fmtUang(Math.round(d.harian)) : '—') + kotakAngka('Mingguan', adaRata ? fmtUang(Math.round(d.mingguan)) : '—') +
       kotakAngka('Bulanan', adaRata ? fmtUang(Math.round(d.bulanan)) : '—') + '</dl>' +
@@ -3568,8 +3637,11 @@ const VERSI_SCRIPT_REKENING = 3;
 const VERSI_SCRIPT_PINDAH = 4;
 // Versi kode Apps Script pertama yang juga menyimpan target tabungan, masing-masing pada halaman sendiri di spreadsheet.
 const VERSI_SCRIPT_TARGET = 5;
+// Versi kode Apps Script pertama yang juga menyimpan rencana menabung pada halaman target di spreadsheet. Dengan kode yang
+// lebih lama, rencana tetap tersimpan di perangkat dan tidak dikirim ke spreadsheet.
+const VERSI_SCRIPT_RENCANA = 6;
 // Versi terendah yang mendukung seluruh fitur: dengan kode yang lebih lama, pengguna diminta memperbaruinya (menu Pengaturan).
-const VERSI_SCRIPT_MIN = VERSI_SCRIPT_TARGET;
+const VERSI_SCRIPT_MIN = VERSI_SCRIPT_RENCANA;
 
 async function sinkronisasi(diam) {
   if (!S.sheetUrl) return 0;
@@ -4034,6 +4106,17 @@ function normalisasiRiwayatTarget(r) {
   if (!tanggal || !isFinite(jumlah) || !jumlah) return null;
   return { id: String(r.id || uid()), tanggal, jumlah, catatan: String(r.catatan || '').slice(0, 200) };
 }
+// Rencana menabung: nominal yang berencana disisihkan secara rutin, tiap hari, tiap minggu, atau tiap bulan. Frekuensinya
+// ditulis "hari", "minggu", atau "bulan"; tulisan lain yang sepengertian (misalnya "harian" atau "per minggu", misalnya
+// dari spreadsheet atau hasil impor) disamakan, tulisan yang tidak dikenal berarti tidak ada rencana.
+const SATUAN_RENCANA = ['hari', 'minggu', 'bulan'];
+function normalisasiSatuanRencana(v) {
+  const t = String(v === null || v === undefined ? '' : v).trim().toLowerCase().replace(/^(per|tiap|setiap)\s+/, '');
+  if (/^(har|harian|daily|day)/.test(t)) return 'hari';
+  if (/^(ming|week)/.test(t)) return 'minggu';
+  if (/^(bul|month)/.test(t)) return 'bulan';
+  return '';
+}
 function normalisasiTarget(t) {
   if (!t || typeof t !== 'object') return null;
   const nama = String(t.nama === null || t.nama === undefined ? '' : t.nama).trim().slice(0, 80).trim();
@@ -4041,6 +4124,8 @@ function normalisasiTarget(t) {
   if (!nama || !isFinite(target) || target <= 0) return null;
   const createdAt = Number(t.createdAt) || now();
   const updatedAt = Number(t.updatedAt) || createdAt;
+  // Rencana hanya berlaku bila nominalnya lebih dari 0 dan frekuensinya dikenal.
+  const rencanaSatuan = parseAngka(t.rencanaNominal) > 0 ? normalisasiSatuanRencana(t.rencanaSatuan) : '';
   return {
     id: String(t.id || uid()),
     nama,
@@ -4048,10 +4133,13 @@ function normalisasiTarget(t) {
     tenggat: normalisasiTanggal(t.tenggat) || '',
     sumberUang: namaBaku(t.sumberUang, daftarSumberSetelan()),
     catatan: String(t.catatan || '').slice(0, 200),
+    rencanaNominal: rencanaSatuan ? Math.round(parseAngka(t.rencanaNominal) * 100) / 100 : 0,
+    rencanaSatuan,
     riwayat: (Array.isArray(t.riwayat) ? t.riwayat : []).map(normalisasiRiwayatTarget).filter(Boolean),
     createdAt,
     updatedAt,
-    // Waktu terakhir keterangan target (nama, jumlah, tenggat, sumber uang, catatan) diubah, terpisah dari waktu perubahan riwayat.
+    // Waktu terakhir keterangan target (nama, jumlah, tenggat, sumber uang, catatan, rencana menabung) diubah, terpisah dari
+    // waktu perubahan riwayat.
     // Dipakai saat menggabungkan dengan spreadsheet: perubahan keterangan dari halaman spreadsheet dipakai hanya bila lebih baru
     // daripada perubahan keterangan di perangkat, sehingga penambahan setor di perangkat tidak menimpanya.
     metaUpdatedAt: Number(t.metaUpdatedAt) || updatedAt
@@ -4079,15 +4167,15 @@ function teksPersen(terkumpul, target) {
   if (terkumpul < target && p >= 100) return '99,9%';
   return p.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
 }
-// Keterangan sisa menuju target: sisa uang, tenggat (berapa hari lagi atau sudah lewat), dan rata-rata yang perlu disisihkan
-// tiap bulan agar target tercapai tepat pada tenggatnya.
+// Keterangan sisa menuju target: sisa uang dan tenggat (berapa hari lagi atau sudah lewat). Nominal yang perlu disisihkan
+// agar tercapai tepat pada tenggat, atau hasil perkiraan rencana menabung, dituliskan terpisah oleh teksRencanaTarget.
 function keteranganTenggat(t, hariIni) {
   const terkumpul = terkumpulTarget(t), sisa = Math.max(0, t.target - terkumpul);
   if (sisa <= 0) return t.tenggat ? 'Tercapai · tenggat ' + fmtTanggal(t.tenggat) : 'Tercapai';
   let teks = 'Sisa ' + fmtUang(sisa);
   if (!t.tenggat) return teks;
   const hari = Math.round((parseISO(t.tenggat) - parseISO(hariIni || toISODate(new Date()))) / 86400000);
-  if (hari > 0) return teks + ' · ' + hari + ' hari lagi (' + fmtTanggal(t.tenggat) + ') · perlu ±' + ringkas(sisa / (hari / 30.44)) + ' per bulan';
+  if (hari > 0) return teks + ' · ' + hari + ' hari lagi (' + fmtTanggal(t.tenggat) + ')';
   if (hari === 0) return teks + ' · tenggat hari ini';
   return teks + ' · tenggat ' + -hari + ' hari lalu (' + fmtTanggal(t.tenggat) + ')';
 }
@@ -4131,6 +4219,83 @@ function teksDurasiHari(hari) {
   let tahun = Math.floor(hari / 365.25), bulan = Math.round((hari - tahun * 365.25) / HARI_BULAN);
   if (bulan === 12) { tahun++; bulan = 0; }
   return tahun + ' tahun' + (bulan ? ' ' + bulan + ' bulan' : '') + ket;
+}
+
+// ---------- Rencana menabung ----------
+// Jarak rata-rata antar-setoran menurut frekuensinya (satu bulan = 30,44 hari, lihat HARI_BULAN).
+const JARAK_SETORAN = { hari: 1, minggu: 7, bulan: HARI_BULAN };
+// Perkiraan tanggal tercapai masih dituliskan sampai lamanya 100 tahun.
+const BATAS_HARI_PERKIRAAN = 36500;
+// Banyaknya kesempatan setoran dari besok sampai hari tenggat; setoran hari ini tidak dihitung. Harian: sekali tiap hari.
+// Mingguan: banyaknya minggu penuh, sekurang-kurangnya satu. Bulanan: banyaknya bulan penuh (dibulatkan), sekurang-kurangnya
+// satu. Contoh: tenggat 30 hari lagi = 30 setoran harian, 4 setoran mingguan, atau 1 setoran bulanan.
+function kaliSetoran(satuan, hari) {
+  if (!(hari > 0)) return 0;
+  if (satuan === 'hari') return Math.floor(hari);
+  if (satuan === 'minggu') return Math.max(1, Math.floor(hari / 7));
+  return Math.max(1, Math.round(hari / HARI_BULAN));
+}
+// Nominal yang perlu disisihkan dibulatkan ke atas menjadi angka yang mudah diingat, dan tetap cukup untuk mencapai
+// target: kelipatan 10 sampai Rp 1.000, 100 sampai Rp 10.000, 1.000 sampai Rp 1 juta, 10.000 sampai Rp 100 juta, lalu
+// 100.000. Di bawah Rp 100 dibulatkan ke atas menjadi bilangan bulat. Contoh: Rp 16.667 menjadi Rp 17.000.
+function bulatkanNaik(x) {
+  if (!(x > 0)) return 0;
+  const tingkat = [[1e8, 1e5], [1e6, 1e4], [1e4, 1e3], [1e3, 1e2], [1e2, 10]];
+  const pasangan = tingkat.find(b => x >= b[0]), langkah = pasangan ? pasangan[1] : 1;
+  return Math.ceil(x / langkah - 1e-9) * langkah;
+}
+// Perhitungan rencana menabung satu target pada suatu hari. "hari" = jarak hari itu ke tenggat (null bila tanpa tenggat).
+// "kali" = banyaknya kesempatan setoran sampai tenggat untuk tiap frekuensi; "perlu" = nominal tiap setoran agar kekurangan
+// terkumpul tepat pada tenggat (0 bila waktunya sudah habis atau target sudah tercapai). Bila target mempunyai rencana,
+// "proyeksi" memperkirakan hasilnya: banyak dan jumlah setorannya, cukup atau kurang, serta perkiraan tanggal tercapainya.
+function hitungRencanaTarget(t, hariIni) {
+  const hari = t.tenggat ? Math.round((parseISO(t.tenggat) - parseISO(hariIni || toISODate(new Date()))) / 86400000) : null;
+  const terkumpul = terkumpulTarget(t), sisa = Math.max(0, t.target - terkumpul);
+  const nominal = parseAngka(t.rencanaNominal) > 0 ? parseAngka(t.rencanaNominal) : 0;
+  const satuan = nominal > 0 ? normalisasiSatuanRencana(t.rencanaSatuan) : '';
+  const kali = {}, perlu = {};
+  SATUAN_RENCANA.forEach(s => {
+    kali[s] = hari > 0 ? kaliSetoran(s, hari) : 0;
+    perlu[s] = hari > 0 && sisa > 0 ? bulatkanNaik(sisa / kali[s]) : 0;
+  });
+  let proyeksi = null;
+  if (satuan && sisa > 0) {
+    const jarak = JARAK_SETORAN[satuan], butuh = Math.ceil(sisa / nominal - 1e-9); // banyak setoran yang diperlukan untuk menutup kekurangan
+    const cukup = hari > 0 ? butuh <= kali[satuan] : null;
+    // Setoran pertama dijatuhkan sedemikian sehingga setoran terakhir (sebanyak "kali") jatuh tepat pada hari tenggat, dan tidak
+    // lebih awal dari besok. Tanpa tenggat yang masih akan tiba, setoran pertama dianggap satu jarak setoran dari sekarang.
+    const awal = hari > 0 ? Math.max(1, hari - (kali[satuan] - 1) * jarak) : jarak;
+    const hariCapai = cukup ? Math.min(hari, Math.round(awal + (butuh - 1) * jarak)) : Math.round(awal + (butuh - 1) * jarak);
+    const total = Math.round(nominal * kali[satuan] * 100) / 100;
+    proyeksi = { nominal, satuan, kali: kali[satuan], total, butuh, cukup, kurang: cukup ? 0 : Math.max(0, Math.round((sisa - total) * 100) / 100), hariCapai,
+      tanggalCapai: hariCapai <= BATAS_HARI_PERKIRAAN ? toISODate(new Date(parseISO(hariIni || toISODate(new Date())).getTime() + hariCapai * 86400000)) : '' };
+  }
+  return { terkumpul, sisa, hari, tenggat: t.tenggat || '', nominal, satuan, kali, perlu, proyeksi };
+}
+// Kalimat tentang rencana menabung satu target. Kosong bila tidak ada yang perlu dikatakan: target sudah tercapai, atau
+// belum tercapai tetapi tidak mempunyai tenggat maupun rencana.
+// - Tanpa rencana tetapi ada tenggat: nominal yang wajib disisihkan agar tercapai tepat pada tenggat, untuk ketiga frekuensi.
+// - Dengan rencana dan tenggat: hasil rencana itu sampai tenggat (cukup, atau kurang berapa), dan perkiraan tanggal tercapainya.
+// - Dengan rencana tetapi tanpa tenggat (atau tenggatnya sudah tiba): lamanya mencapai target menurut rencana itu.
+// "lengkap" = tenggat disebut kembali di dalam kalimat (dipakai pada form dan Laporan); pada kartu beranda tenggat sudah
+// tercantum pada baris di atasnya.
+function teksRencanaTarget(r, lengkap) {
+  const uang = n => fmtUang(Math.round(n));
+  if (!r.sisa) return '';
+  if (!r.satuan) {
+    if (!(r.hari > 0)) return '';
+    const satu = s => uang(r.perlu[s]) + ' per ' + s;
+    return (lengkap ? 'Untuk mencapai target dengan tenggat ' + r.hari + ' hari lagi (' + fmtTanggal(r.tenggat) + '), wajib menabung ' : 'Agar tercapai pada tenggat, perlu menabung ')
+      + satu('hari') + ', ' + satu('minggu') + ', atau ' + satu('bulan') + '.';
+  }
+  const p = r.proyeksi, renc = 'Rencana ' + uang(r.nominal) + ' per ' + r.satuan;
+  if (!(r.hari > 0)) return renc + ': sisa ' + uang(r.sisa) + (p.tanggalCapai ? ' terkumpul dalam ' + teksDurasiHari(p.hariCapai) + ', sekitar ' + fmtTanggal(p.tanggalCapai) : ' baru terkumpul dalam lebih dari 100 tahun') + '.';
+  const hasil = renc + ' × ' + p.kali + ' kali setoran sampai tenggat = ' + uang(p.total);
+  if (p.cukup) {
+    const selisih = r.hari - p.hariCapai;
+    return hasil + ', cukup. Target tercapai sekitar ' + fmtTanggal(p.tanggalCapai) + (selisih > 0 ? ' (' + selisih + ' hari sebelum tenggat)' : ' (tepat pada tenggatnya)') + '.';
+  }
+  return hasil + ', kurang ' + uang(p.kurang) + '. Perlu ' + uang(r.perlu[r.satuan]) + ' per ' + r.satuan + ' agar tercapai tepat pada tenggat.';
 }
 
 // ---------- Ubah data ----------
@@ -4222,8 +4387,9 @@ function terapkanTargetCadangan(daftar) {
 // sendiri di spreadsheet (lihat kode Apps Script), dan isi halaman boleh diubah langsung di spreadsheet. Setiap sinkronisasi
 // menggabungkan isi halaman dengan data di perangkat:
 // - target yang hanya ada di salah satu tempat dipakai begitu saja; halamannya dibuat bila belum ada;
-// - keterangan target (nama, jumlah, tenggat, sumber uang, catatan) yang berubah di kedua tempat: perubahan yang waktunya lebih
-//   akhir menang (waktunya tercatat pada "Diperbarui" di halaman, dan dicatat ulang otomatis saat keterangan di halaman diubah);
+// - keterangan target (nama, jumlah, tenggat, sumber uang, catatan, rencana menabung) yang berubah di kedua tempat: perubahan
+//   yang waktunya lebih akhir menang (waktunya tercatat pada "Diperbarui" di halaman, dan dicatat ulang otomatis saat
+//   keterangan di halaman diubah);
 // - baris riwayat dikenali lewat id-nya. Baris yang dihapus langsung di halaman dihapus juga di perangkat, sedangkan baris yang
 //   dihapus di perangkat dihapus dari halaman lewat permintaan hapus;
 // - baris di halaman yang belum lengkap (sedang diketik) tidak ditimpa dan tidak dianggap terhapus.
@@ -4251,17 +4417,21 @@ function targetDariSheet(r) {
   if (!r || typeof r !== 'object') return null;
   return normalisasiTarget({
     id: r.id, nama: r.nama, target: r.target, tenggat: r.tenggat, sumberUang: r.sumberUang, catatan: r.catatan,
+    rencanaNominal: r.rencanaNominal, rencanaSatuan: r.rencanaSatuan,
     createdAt: r.createdAt, updatedAt: r.updatedAt, metaUpdatedAt: r.updatedAt,
     riwayat: (Array.isArray(r.riwayat) ? r.riwayat : []).map(barisRiwayatMasuk).filter(Boolean)
   });
 }
 const samaRiwayat = (a, b) => a.tanggal === b.tanggal && a.jumlah === b.jumlah && a.catatan === b.catatan;
-const samaInfoTarget = (a, b) => a.nama === b.nama && a.target === b.target && a.tenggat === b.tenggat && a.sumberUang === b.sumberUang && a.catatan === b.catatan;
+const samaInfoTarget = (a, b) => a.nama === b.nama && a.target === b.target && a.tenggat === b.tenggat && a.sumberUang === b.sumberUang && a.catatan === b.catatan &&
+  (a.rencanaNominal || 0) === (b.rencanaNominal || 0) && (a.rencanaSatuan || '') === (b.rencanaSatuan || '');
 // Data target yang dikirim ke Apps Script. "riwayat" = baris yang harus ditulis ke halaman (seluruh baris bila halaman yang
-// dituju belum ada atau harus ditulis ulang); baris lain di halaman tidak disentuh.
+// dituju belum ada atau harus ditulis ulang); baris lain di halaman tidak disentuh. Kode Apps Script sebelum versi 6
+// mengabaikan rencana menabung.
 function targetKeSheet(t, riwayat) {
   return {
     id: t.id, nama: t.nama, target: t.target, tenggat: t.tenggat, sumberUang: t.sumberUang, catatan: t.catatan,
+    rencanaNominal: t.rencanaSatuan ? t.rencanaNominal : 0, rencanaSatuan: t.rencanaSatuan || '',
     createdAt: t.createdAt, updatedAt: t.metaUpdatedAt, riwayat: (riwayat || t.riwayat).map(barisRiwayatKeluar)
   };
 }
@@ -4276,6 +4446,8 @@ async function sinkronTargetSheet(daftar) {
   const simpan = [], hapusRiwayat = [], tambahan = [];
   const hasilById = new Map();
   const adaHalaman = new Set(); // id target yang halamannya ada di spreadsheet
+  // Kode Apps Script versi 6 ke atas menyimpan rencana menabung pada halaman target; kode yang lebih lama belum.
+  const rencanaDidukung = (S.scriptVersion || 1) >= VERSI_SCRIPT_RENCANA;
   let dariSheet = 0;
   (Array.isArray(daftar) ? daftar : []).forEach(r => {
     const id = String((r && r.id) || '').trim();
@@ -4295,6 +4467,13 @@ async function sinkronTargetSheet(daftar) {
       simpan.push(targetKeSheet(j));
       return;
     }
+    // Rencana menabung di halaman yang belum dapat dianggap sebagai perubahan pengguna diganti dengan rencana di perangkat:
+    // (1) kode Apps Script versi lama belum menyimpan rencana di halaman; (2) sesudah kode diperbarui, halaman masih tanpa
+    // rencana padahal waktu "Diperbarui"-nya sama dengan di perangkat, artinya halaman itu terakhir ditulis oleh kode lama
+    // (menghapus rencana langsung di halaman selalu mencatat ulang waktunya). Tanpa (1) targetnya terus dikirim hanya karena
+    // rencananya berbeda; tanpa (2) rencana yang dibuat sebelum kode diperbarui akan terhapus dari perangkat.
+    const rencanaPerangkat = !rencanaDidukung || (!j.rencanaSatuan && !!l.rencanaSatuan && j.metaUpdatedAt === l.metaUpdatedAt);
+    const jInfo = rencanaPerangkat ? Object.assign({}, j, { rencanaNominal: l.rencanaNominal, rencanaSatuan: l.rencanaSatuan }) : j;
     const idHalaman = new Set();
     (Array.isArray(r.riwayat) ? r.riwayat : []).forEach(x => { const k = String((x && x.id) || '').trim(); if (k) idHalaman.add(k); });
     const jauhById = new Map(j.riwayat.map(y => [y.id, y]));
@@ -4317,15 +4496,17 @@ async function sinkronTargetSheet(daftar) {
     // dipakai: setiap perubahan di perangkat selalu mencatat waktu baru, sehingga waktu yang sama berarti perangkat tidak
     // mengubah keterangan sejak terakhir tersinkronkan, sedangkan halaman berubah tanpa waktunya tercatat (misalnya diubah
     // lewat program lain, yang tidak memicu pencatatan waktu "Diperbarui" di SpreadSheets).
-    const pakaiInfoHalaman = !samaInfoTarget(l, j) && j.metaUpdatedAt >= l.metaUpdatedAt;
+    const pakaiInfoHalaman = !samaInfoTarget(l, jInfo) && j.metaUpdatedAt >= l.metaUpdatedAt;
     if (pakaiInfoHalaman) dariSheet++;
     const m = Object.assign({}, l, pakaiInfoHalaman ? {
       nama: j.nama, target: j.target, tenggat: j.tenggat, sumberUang: j.sumberUang, catatan: j.catatan,
+      rencanaNominal: jInfo.rencanaNominal, rencanaSatuan: jInfo.rencanaSatuan,
       metaUpdatedAt: j.metaUpdatedAt, updatedAt: Math.max(l.updatedAt, j.updatedAt)
     } : {}, { riwayat });
     if (pakaiInfoHalaman || riwayat.length !== l.riwayat.length || riwayat.some((x, i) => x !== l.riwayat[i])) hasilById.set(id, m);
-    // Target dikirim bila ada baris lokal yang belum ada di halaman, atau keterangannya di halaman belum sama dengan di perangkat.
-    if (kirim.length || !samaInfoTarget(m, j) || Math.abs(m.metaUpdatedAt - j.metaUpdatedAt) >= 1000) simpan.push(targetKeSheet(m, kirim));
+    // Target dikirim bila ada baris lokal yang belum ada di halaman, atau keterangannya di halaman belum sama dengan di perangkat
+    // (dibandingkan dengan isi halaman yang sebenarnya, kecuali rencananya bila kode Apps Script belum menyimpan rencana).
+    if (kirim.length || !samaInfoTarget(m, rencanaDidukung ? j : jInfo) || Math.abs(m.metaUpdatedAt - j.metaUpdatedAt) >= 1000) simpan.push(targetKeSheet(m, kirim));
   });
   // Target di perangkat yang halamannya belum ada di spreadsheet (baru dibuat di perangkat, atau halamannya dihapus dari
   // spreadsheet) dikirim sehingga halamannya dibuat.
@@ -4359,6 +4540,14 @@ async function sinkronTargetSheet(daftar) {
 }
 
 // ---------- Tampilan pada Beranda ----------
+// Baris rencana menabung pada kartu target: kosong bila tidak ada yang perlu dikatakan (lihat teksRencanaTarget). Rencana
+// yang cukup untuk mencapai target tepat pada tenggat ditampilkan hijau, sedangkan yang kurang berwarna peringatan.
+function htmlRencanaTarget(t) {
+  const r = hitungRencanaTarget(t), teks = teksRencanaTarget(r, false);
+  if (!teks) return '';
+  const kelas = r.satuan && r.proyeksi && r.hari > 0 ? (r.proyeksi.cukup ? ' cukup' : ' kurang') : '';
+  return '<div class="small target-rencana' + kelas + '">' + esc(teks) + '</div>';
+}
 function htmlTarget(t) {
   const terkumpul = terkumpulTarget(t), penuh = terkumpul >= t.target, persen = persenTarget(t), lebar = Math.min(100, persen);
   const aksi = '<div class="target-aksi">' +
@@ -4381,7 +4570,7 @@ function htmlTarget(t) {
     '<div class="target-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(lebar * 10) / 10 + '" aria-label="Capaian ' + esc(t.nama) + '">' +
     '<div class="target-isi' + (persen > 0 ? ' ada' : '') + '" style="width:' + lebar + '%"></div></div>' +
     '<div class="target-jumlah"><strong>' + fmtUang(terkumpul) + '</strong><span class="muted">dari ' + fmtUang(t.target) + '</span>' + (penuh ? '<span class="target-badge">Tercapai</span>' : '') + '</div>' +
-    '<div class="small muted target-sisa">' + esc(keteranganTenggat(t)) + '</div>' + aksi +
+    '<div class="small muted target-sisa">' + esc(keteranganTenggat(t)) + '</div>' + htmlRencanaTarget(t) + aksi +
     '<details class="target-riwayat"' + (state.targetRiwayatBuka === t.id ? ' open' : '') + '><summary class="link-btn">Riwayat (' + t.riwayat.length + ')</summary>' +
     (log ? '<ul class="target-log">' + log + '</ul>' : '') + '</details></div>';
 }
@@ -4401,7 +4590,9 @@ function renderTarget() {
 // ---------- Form target (tambah dan ubah) ----------
 function isiOpsiSumberTarget(nilai) {
   const daftar = daftarSumberSetelan();
-  let html = '<option value="">Tidak ditentukan</option>' + daftar.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  // Pilihan kosong ditulis "Semua" (target diisi dari semua sumber uang) supaya muat di dalam kotak pilihan pada ponsel; tulisan
+  // yang lebih panjang terpotong karena kotak ini berbagi satu baris dengan kotak tanggal yang tidak bisa menyempit.
+  let html = '<option value="">Semua</option>' + daftar.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
   // Sumber uang yang sudah dihapus dari daftar Pengaturan tetap ditampilkan sebagai pilihan agar nilainya tidak berubah tanpa disadari.
   if (nilai && !daftar.includes(nilai)) html += '<option value="' + esc(nilai) + '">' + esc(nilai) + '</option>';
   $('#tg-sumber').innerHTML = html;
@@ -4421,12 +4612,37 @@ function bukaFormTarget(id) {
   $('#tg-awal').value = '';
   $('#tg-awal-field').classList.toggle('hidden', !!t);
   $('#tg-baris-jumlah').classList.toggle('satu-kolom', !!t);
+  $('#tg-rencana').value = t && t.rencanaSatuan ? Number(t.rencanaNominal).toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '';
+  $('#tg-satuan').value = t && t.rencanaSatuan ? t.rencanaSatuan : 'hari';
   $('#tg-catatan').value = t ? t.catatan : '';
   $('#tg-btn-hapus').classList.toggle('hidden', !t);
   bukaModal('modal-target');
   perbaruiPratinjauTarget();
+  sesuaikanBarisTenggat();
 }
-// Keterangan di bawah form target: capaian menurut isian form (jumlah target dan, saat membuat target baru, jumlah yang sudah terkumpul).
+// Kotak pilihan "Sumber uang" berbagi satu baris dengan kotak tanggal yang tidak bisa menyempit (176 px), dan kotak pilihan bawaan
+// peramban memotong tulisan yang lebih lebar daripada kotaknya tanpa tanda elipsis. Bila pilihan yang terpilih tidak muat (nama
+// sumber uang yang panjang pada ponsel), baris itu dibuat satu kolom supaya tulisannya terbaca utuh.
+function sesuaikanBarisTenggat() {
+  const baris = $('#tg-baris-tenggat'), pilih = $('#tg-sumber');
+  if (!baris || !pilih || !pilih.offsetWidth) return; // form belum ditampilkan
+  // Lebar kotak pilihan diukur pada keadaan dua kolom, karena pada keadaan satu kolom kotaknya selalu cukup luas.
+  baris.classList.remove('satu-kolom');
+  const tersedia = pilih.offsetWidth;
+  const terpilih = pilih.options[pilih.selectedIndex];
+  // Lebar yang diperlukan diukur lewat kotak tiruan yang hanya memuat tulisan pilihan terpilih, dibuat selebar isinya lalu disembunyikan.
+  const tiruan = pilih.cloneNode(true);
+  tiruan.removeAttribute('id');
+  while (tiruan.options.length > 1) tiruan.remove(1);
+  tiruan.options[0].text = terpilih ? terpilih.text : '';
+  tiruan.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;width:max-content;height:auto;margin:0';
+  pilih.parentNode.appendChild(tiruan);
+  const perlu = tiruan.offsetWidth;
+  tiruan.remove();
+  baris.classList.toggle('satu-kolom', perlu > tersedia + 0.5);
+}
+// Keterangan di bawah form target: capaian menurut isian form (jumlah target dan, saat membuat target baru, jumlah yang sudah
+// terkumpul), diikuti perkiraan menurut tenggat dan rencana menabung yang diisi (lihat teksRencanaTarget).
 function perbaruiPratinjauTarget() {
   const el = $('#tg-hasil');
   if (!el) return;
@@ -4434,7 +4650,12 @@ function perbaruiPratinjauTarget() {
   const sekarang = state.targets.find(x => x.id === state.targetEditingId);
   const terkumpul = sekarang ? terkumpulTarget(sekarang) : Math.max(0, parseAngka($('#tg-awal').value) || 0);
   if (!isFinite(target) || target <= 0) { el.textContent = ''; return; }
-  el.textContent = 'Capaian: ' + fmtUang(terkumpul) + ' dari ' + fmtUang(target) + ' (' + teksPersen(terkumpul, target) + ').' + (terkumpul < target ? ' Sisa ' + fmtUang(target - terkumpul) + '.' : '');
+  const teks = 'Capaian: ' + fmtUang(terkumpul) + ' dari ' + fmtUang(target) + ' (' + teksPersen(terkumpul, target) + ').' + (terkumpul < target ? ' Sisa ' + fmtUang(target - terkumpul) + '.' : '');
+  // Target sementara menurut isian form; uang yang sudah terkumpul diwakili satu catatan riwayat.
+  const sementara = { target, tenggat: $('#tg-tenggat').value, riwayat: terkumpul > 0 ? [{ jumlah: terkumpul }] : [],
+    rencanaNominal: parseAngka($('#tg-rencana').value), rencanaSatuan: $('#tg-satuan').value };
+  const rencana = teksRencanaTarget(hitungRencanaTarget(sementara), true);
+  el.textContent = teks + (rencana ? ' ' + rencana : '');
 }
 function simpanFormTarget(e) {
   e.preventDefault();
@@ -4443,7 +4664,12 @@ function simpanFormTarget(e) {
   if (!isFinite(target) || target <= 0) return toast('Isi jumlah yang ingin dicapai dengan angka lebih dari 0.', true);
   const tenggat = normalisasiTanggal($('#tg-tenggat').value);
   if ($('#tg-tenggat').value && !tenggat) return toast('Tanggal tenggat belum valid.', true);
-  const data = { nama, target, tenggat: tenggat || '', sumberUang: $('#tg-sumber').value, catatan: $('#tg-catatan').value.trim() };
+  // Rencana menabung bersifat pilihan: kosongkan bila tidak ada rencana.
+  const rencana = parseAngka($('#tg-rencana').value);
+  if ($('#tg-rencana').value.trim() && (!isFinite(rencana) || rencana <= 0)) return toast('Isi rencana menabung dengan angka lebih dari 0, atau kosongkan bila tidak ada rencana.', true);
+  const adaRencana = isFinite(rencana) && rencana > 0;
+  const data = { nama, target, tenggat: tenggat || '', sumberUang: $('#tg-sumber').value, catatan: $('#tg-catatan').value.trim(),
+    rencanaNominal: adaRencana ? rencana : 0, rencanaSatuan: adaRencana ? $('#tg-satuan').value : '' };
   const id = state.targetEditingId;
   if (id) {
     ubahTarget(id, data);
@@ -4500,6 +4726,8 @@ function simpanFormTargetDana(e) {
 
 // ---------- Data contoh ----------
 // Tiga target contoh ditambahkan bersama data contoh, hanya bila belum ada target agar target milik pengguna tidak tertimpa.
+// Dua target pertama diberi rencana menabung sebagai contoh: rencana bulanan DP Rumah belum cukup untuk mencapai targetnya
+// tepat pada tenggat, sedangkan rencana mingguan Liburan Keluarga lebih dari cukup.
 function tambahTargetContoh() {
   if (state.targets.length) return 0;
   const tahun = new Date().getFullYear();
@@ -4507,9 +4735,9 @@ function tambahTargetContoh() {
   const catatan = (y, b, h, jumlah, ket) => normalisasiRiwayatTarget({ id: uid(), tanggal: tanggal(y, b, h), jumlah, catatan: ket });
   const bulanLalu = mundur => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - mundur); return d; };
   const contoh = [
-    { nama: 'DP Rumah', target: 100000000, tenggat: tanggal(tahun + 2, 12, 31), sumberUang: 'Suami', catatan: 'Uang muka rumah pertama',
+    { nama: 'DP Rumah', target: 100000000, tenggat: tanggal(tahun + 2, 12, 31), sumberUang: 'Suami', catatan: 'Uang muka rumah pertama', rencanaNominal: 2500000, rencanaSatuan: 'bulan',
       riwayat: [catatan(bulanLalu(5).getFullYear(), bulanLalu(5).getMonth() + 1, 5, 20000000, 'Saldo awal'), catatan(bulanLalu(2).getFullYear(), bulanLalu(2).getMonth() + 1, 1, 2500000, 'Setoran bulanan'), catatan(bulanLalu(1).getFullYear(), bulanLalu(1).getMonth() + 1, 1, 2500000, 'Setoran bulanan')] },
-    { nama: 'Liburan Keluarga', target: 15000000, tenggat: tanggal(tahun + 1, 6, 30), sumberUang: 'Istri', catatan: '',
+    { nama: 'Liburan Keluarga', target: 15000000, tenggat: tanggal(tahun + 1, 6, 30), sumberUang: 'Istri', catatan: '', rencanaNominal: 500000, rencanaSatuan: 'minggu',
       riwayat: [catatan(bulanLalu(4).getFullYear(), bulanLalu(4).getMonth() + 1, 10, 6000000, 'Saldo awal'), catatan(bulanLalu(1).getFullYear(), bulanLalu(1).getMonth() + 1, 10, 3000000, 'Setoran')] },
     { nama: 'Dana Darurat', target: 30000000, tenggat: '', sumberUang: '', catatan: 'Biaya hidup 6 bulan',
       riwayat: [catatan(bulanLalu(6).getFullYear(), bulanLalu(6).getMonth() + 1, 15, 12000000, 'Saldo awal'), catatan(bulanLalu(3).getFullYear(), bulanLalu(3).getMonth() + 1, 15, 18000000, 'Setoran')] }
@@ -4551,8 +4779,14 @@ function pasangEventTarget() {
       hapusTarget(t.id); tutupModal('modal-target'); toast('Target "' + t.nama + '" dihapus');
     }, 'Ya, Hapus');
   });
-  ['#tg-target', '#tg-awal'].forEach(sel => $(sel).addEventListener('input', perbaruiPratinjauTarget));
-  $('#td-jumlah').addEventListener('input', perbaruiPratinjauTargetDana);
+  // Isian jumlah diberi pemisah ribuan selagi diketik (sama seperti isian jumlah transaksi); nilainya tetap dibaca dengan
+  // parseAngka. Perubahan tenggat, rencana, atau frekuensinya ikut menghitung ulang keterangan di bawah form.
+  ['#tg-target', '#tg-awal', '#tg-rencana'].forEach(sel => $(sel).addEventListener('input', () => { formatInputJumlah($(sel)); perbaruiPratinjauTarget(); }));
+  $('#tg-tenggat').addEventListener('change', perbaruiPratinjauTarget);
+  $('#tg-satuan').addEventListener('change', perbaruiPratinjauTarget);
+  $('#tg-sumber').addEventListener('change', sesuaikanBarisTenggat);
+  window.addEventListener('resize', debounce(sesuaikanBarisTenggat, 150));
+  $('#td-jumlah').addEventListener('input', () => { formatInputJumlah($('#td-jumlah')); perbaruiPratinjauTargetDana(); });
 }
 
 // ===================== BAGIAN 6: PENGATURAN, TEMA, PWA, INISIALISASI =====================
@@ -4708,9 +4942,14 @@ function tampilView(nama) {
   $$('.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === nama));
   window.scrollTo({ top: 0 });
   if (nama === 'grafik') renderGrafik();
-  // Laporan biasanya digambar ulang selagi lembarnya tersembunyi, sehingga kotak angka rincian target belum berukuran.
-  // Angka yang kelewat lebar baru disesuaikan di sini, setelah lembar Laporan tampak.
-  if (nama === 'laporan') pasangAngkaMuat($('#report-target'));
+  if (nama === 'laporan') {
+    // Menambah, mengubah, menyetor, atau menarik target dari Beranda hanya menggambar ulang panel Target Tabungan, sedangkan
+    // rincian targetnya di Laporan ikut berubah. Karena itu Laporan digambar ulang setiap kali dibuka supaya tidak menampilkan
+    // keadaan yang sudah lampau.
+    renderLaporan();
+    // Angka yang kelewat lebar baru disesuaikan di sini, setelah lembar Laporan tampak.
+    pasangAngkaMuat($('#report-target'));
+  }
 }
 
 function muatDataContoh() {
@@ -4726,15 +4965,15 @@ function muatDataContoh() {
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'GoPay', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'Dana', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', rekening: 'Tunai', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' },
     // Pindah saldo: uang berpindah antar rekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
     // (setor tunai) hanya pada sebagian bulan.
     { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang e-wallet', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
+    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang eWallet', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BRI', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
