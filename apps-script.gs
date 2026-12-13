@@ -1,4 +1,4 @@
-// Ranel Finance - Google Apps Script untuk database SpreadSheets (versi 6)
+// Ranel Finance - Google Apps Script untuk database Google Sheets (versi 6)
 // Pemasangan baru:
 // 1) Spreadsheet baru > Ekstensi > Apps Script, hapus semua isi editor, tempel kode ini, lalu simpan.
 // 2) Deploy > Deployment baru > Aplikasi web: "Jalankan sebagai: Saya", akses "Siapa saja".
@@ -238,7 +238,7 @@ function adalahLembarTarget_(sh) {
   try { return adalahJudulTarget_(sh.getRange(1, 1, 1, 1).getValues()[0][0]); } catch (err) { return false; }
 }
 
-// Nama halaman mengikuti nama target dengan aturan SpreadSheets: tidak boleh kosong, tidak lebih dari 100 huruf, tidak boleh
+// Nama halaman mengikuti nama target dengan aturan Google Sheets: tidak boleh kosong, tidak lebih dari 100 huruf, tidak boleh
 // memuat [ ] : * ? / \ atau tanda petik, dan tidak boleh sama dengan nama halaman lain. Bila nama itu sudah dipakai halaman lain,
 // ditambahkan " (2)", " (3)", dan seterusnya. "kecuali" = halaman yang boleh memakai nama itu (halaman target itu sendiri).
 function namaDasarTarget_(nama) {
@@ -595,7 +595,7 @@ function doGet(e) {
       hasil.script = SCRIPT_VERSION;
       return json_(hasil);
     }
-    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke SpreadSheets' });
+    return json_({ status: 'ok', script: SCRIPT_VERSION, message: 'Ranel Finance terhubung ke Google Sheets' });
   } catch (err) {
     return json_({ status: 'error', message: String(err) });
   }

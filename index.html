@@ -382,11 +382,16 @@ select.input { appearance: auto; }
 
 /* ---------- Grafik ---------- */
 .chart-wrap { width: 100%; min-width: 0; }
-.chart { display: block; width: 100%; height: auto; font-family: inherit; }
+/* Grafik tidak dapat dipilih teksnya dan tidak memunculkan menu "Salin" bawaan ponsel ketika ditekan lama, karena
+   keterangan grafik ditampilkan sendiri oleh aplikasi, baik saat kursor digeser di atasnya maupun saat disentuh
+   (lihat pasangPeristiwaTooltip di app-2-charts.js). */
+.chart { display: block; width: 100%; height: auto; font-family: inherit; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .chart .ax { font-size: 11px; fill: var(--muted); }
 .chart .donut-total { font-size: 17px; font-weight: 800; fill: var(--text); }
 .chart .bar-g { cursor: pointer; }
-.chart .bar-g:hover rect { filter: brightness(1.12); }
+/* Batang disorot saat kursor berada di atasnya (perangkat dengan tetikus) atau saat ditekan, termasuk pada layar sentuh. */
+@media (hover: hover) { .chart .bar-g:hover rect { filter: brightness(1.12); } }
+.chart .bar-g:active rect { filter: brightness(1.12); }
 .legend-inline { display: flex; gap: 16px; margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .month-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -397,7 +402,8 @@ select.input { appearance: auto; }
 .legend .leg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legend .leg-val { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend .leg-pct { width: 54px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tooltip { position: fixed; z-index: 60; display: none; padding: 8px 10px; border-radius: 10px; background: #1b2430; color: #fff; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: var(--shadow); }
+/* Keterangan yang panjang boleh terlipat dan selebar-lebarnya hampir selebar layar, supaya tidak terpotong pada ponsel. */
+.tooltip { position: fixed; z-index: 60; display: none; padding: 8px 10px; border-radius: 10px; background: #1b2430; color: #fff; font-size: 12px; pointer-events: none; white-space: normal; text-align: center; max-width: calc(100vw - 16px); box-shadow: var(--shadow); }
 .chart-empty { padding: 20px 12px; text-align: center; color: var(--muted); }
 /* Baris pengaturan di atas grafik: beberapa sakelar segmen boleh pindah ke baris berikutnya pada layar sempit. */
 .row-kontrol { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
@@ -699,7 +705,7 @@ pre { margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; border-
       <h2 style="margin-bottom:8px">Database Spreadsheet</h2>
       <p class="muted">Seluruh transaksi dan target tabungan disimpan di perangkat <em>dan</em> di SpreadSheets lewat Google Apps Script: transaksi pada satu lembar, dan setiap target tabungan pada halaman sendiri. Di Sheets, data bisa Anda buat pivot table atau grafik sendiri. Sinkronisasi berjalan otomatis setiap kali ada perubahan, saat aplikasi dibuka, dan setiap menit selama aplikasi terbuka, sehingga perubahan yang Anda buat langsung di spreadsheet juga muncul di sini.</p>
       <div class="sync-status" id="sync-status">Belum terhubung ke SpreadSheets</div>
-      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja, termasuk penyimpanan rekening, sumber uang, dan pindah saldo di spreadsheet, kemunculan transaksi yang ditambahkan langsung di spreadsheet, serta halaman target tabungan (termasuk rencana menabung) di spreadsheet: ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah. Pada lembar buatan versi lama, kolom yang belum ada ditambahkan otomatis di sebelah kanan data (sampai kolom L) hanya bila selnya masih kosong.</p>
+      <p class="script-warning hidden" id="peringatan-skrip">Kode Apps Script yang terpasang di akun Google Anda masih versi lama. Perbarui dengan kode di bawah ini agar seluruh fitur bekerja. Ganti seluruh kode lama, simpan, lalu pilih <i>Deploy → Kelola deployment → Edit → Versi baru</i>. Alamat URL tidak berubah.</p>
       <label class="field"><span>URL Web App Apps Script</span><input id="sheet-url" class="input" type="text" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <div class="actions-row">
         <button class="btn btn-primary" id="btn-sheet-save">Simpan &amp; Uji Koneksi</button>
@@ -2542,11 +2548,62 @@ function renderTren() {
 function renderGrafik() { renderGrafikBatang(); renderDonat(); renderTren(); }
 
 // ---------- Tooltip ----------
+// Keterangan diletakkan di atas titik penunjuk; bila ruang di atasnya kurang (dekat tepi atas layar), diletakkan di bawahnya.
 function posisiTooltip(tip, e) {
   tip.style.display = 'block';
   const x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, e.clientX - tip.offsetWidth / 2));
   tip.style.left = x + 'px';
-  tip.style.top = (e.clientY - tip.offsetHeight - 14) + 'px';
+  tip.style.top = (e.clientY - tip.offsetHeight - 14 >= 8 ? e.clientY - tip.offsetHeight - 14 : e.clientY + 18) + 'px';
+}
+
+// ---------- Sentuhan pada grafik ----------
+// Keterangan grafik dibaca dengan menggeser kursor di atas batang atau irisan donat. Pada layar sentuh keterangan mengikuti
+// jari selama menekan, lalu langsung hilang setelah jari diangkat (peramban mengirimkan pointerleave begitu sentuhan berakhir),
+// sehingga pengguna terpaksa menahan jari lama dan peramban malah memilih teks atau menampilkan menu "Salin". Karena itu
+// ketukan (jari ditekan lalu diangkat tanpa bergeser) membuat keterangan tetap tampil, seperti keterangan yang dibaca pengguna
+// desktop. Keterangan itu disembunyikan setelah elemen yang sama ditekan lagi, setelah pengguna menyentuh tempat lain, atau
+// setelah halaman digulir (lihat pasangPenyembunyiTooltip).
+let tooltipTersemat = false; // ada keterangan yang dibiarkan tampil setelah sentuhan diangkat
+const penyembunyiTooltip = []; // fungsi penyembunyi keterangan milik setiap grafik
+function sembunyikanTooltip() {
+  const tip = $('#tooltip');
+  if (tip) tip.style.display = 'none';
+  tooltipTersemat = false;
+  penyembunyiTooltip.forEach(f => f());
+}
+function pasangPenyembunyiTooltip() {
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest || !e.target.closest('.chart-wrap, #chart-donut')) sembunyikanTooltip();
+  }, true);
+  window.addEventListener('scroll', () => { if (tooltipTersemat) sembunyikanTooltip(); }, { passive: true });
+}
+// Kejadian penunjuk untuk keterangan satu grafik. Fungsi tampilkan menampilkan keterangan untuk elemen di bawah penunjuk dan
+// mengembalikan kunci elemen itu ('' bila penunjuk tidak berada pada elemen grafik); fungsi sembunyikan menyembunyikannya.
+function pasangPeristiwaTooltip(wadah, tampilkan, sembunyikan) {
+  let tersemat = ''; // kunci elemen yang keterangannya dibiarkan tampil setelah disentuh
+  let sentuh = null; // titik awal sentuhan yang sedang berlangsung
+  wadah.addEventListener('pointermove', tampilkan);
+  wadah.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') sentuh = { x: e.clientX, y: e.clientY };
+    tampilkan(e);
+  });
+  wadah.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || !sentuh) return;
+    const ketukan = Math.hypot(e.clientX - sentuh.x, e.clientY - sentuh.y) <= 12;
+    sentuh = null;
+    if (!ketukan) { tersemat = ''; sembunyikan(); return; } // jari digeser: bukan ketukan
+    const kunci = tampilkan(e);
+    tersemat = kunci && kunci !== tersemat ? kunci : ''; // elemen yang sama ditekan lagi: keterangan disembunyikan
+    tooltipTersemat = !!tersemat;
+    if (!tersemat) sembunyikan();
+  });
+  // Peramban mengirimkan pointercancel ketika geseran jari dipakai untuk menggulir halaman.
+  wadah.addEventListener('pointercancel', () => { sentuh = null; tersemat = ''; sembunyikan(); });
+  wadah.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse' && tersemat) return; // setelah ketukan, keterangan dibiarkan tampil
+    sentuh = null; sembunyikan();
+  });
+  penyembunyiTooltip.push(() => { sentuh = null; tersemat = ''; sembunyikan(); });
 }
 
 // Tooltip untuk elemen grafik yang punya data-i
@@ -2554,16 +2611,16 @@ function pasangTooltip(wadahSel, ambilTeks) {
   const wadah = $(wadahSel);
   const tip = $('#tooltip');
   let aktif = -1;
+  const sembunyikan = () => { tip.style.display = 'none'; aktif = -1; };
   const tampilkan = e => {
     const g = e.target.closest && e.target.closest('[data-i]');
-    if (!g || !wadah.contains(g)) { tip.style.display = 'none'; aktif = -1; return; }
+    if (!g || !wadah.contains(g)) { sembunyikan(); return ''; }
     const i = +g.dataset.i;
     if (i !== aktif) { tip.textContent = ambilTeks(i); aktif = i; }
     posisiTooltip(tip, e);
+    return String(i);
   };
-  wadah.addEventListener('pointermove', tampilkan);
-  wadah.addEventListener('pointerdown', tampilkan);
-  wadah.addEventListener('pointerleave', () => { tip.style.display = 'none'; aktif = -1; });
+  pasangPeristiwaTooltip(wadah, tampilkan, sembunyikan);
 }
 
 // Tooltip grafik tren: pada satu segmen ditampilkan nilai deret itu, di tempat lain pada kolom itu ditampilkan total bulannya.
@@ -2587,9 +2644,7 @@ function pasangTooltipTren() {
     }
     posisiTooltip(tip, e);
   };
-  wadah.addEventListener('pointermove', tampilkan);
-  wadah.addEventListener('pointerdown', tampilkan);
-  wadah.addEventListener('pointerleave', () => {
+  pasangPeristiwaTooltip(wadah, e => { tampilkan(e); return kunci; }, () => {
     tip.style.display = 'none'; kunci = '';
     wadah.querySelectorAll('.seg-tren').forEach(x => { x.style.opacity = 1; });
   });
@@ -2682,6 +2737,9 @@ function htmlTabelPindah(tx) {
 // ---------- Rincian target tabungan ----------
 // Kalimat tentang lamanya mencapai target: perkiraan menurut rata-rata tabungan selama target belum tercapai, atau lamanya
 // waktu yang sudah ditempuh bila target sudah tercapai. Bila target mempunyai tenggat, ditambahkan perbandingan dengan tenggat itu.
+// Target yang mempunyai rencana menabung tidak diberi perkiraan menurut rata-rata sebelum catatan setor dan tariknya mencakup
+// sekurang-kurangnya satu jarak setoran rencananya, karena rata-rata atas catatan yang lebih singkat (misalnya satu setoran
+// hari ini) belum menggambarkan kelajuan menabungnya; perkiraannya sudah dituliskan pada kalimat rencana di atasnya.
 function teksWaktuTarget(t, d) {
   const tenggat = t.tenggat ? parseISO(t.tenggat) : null;
   const banding = (tanggal, cepat, lambat) => {
@@ -2690,6 +2748,8 @@ function teksWaktuTarget(t, d) {
     return beda > 0 ? ', ' + teksDurasiHari(beda) + ' ' + cepat + ' tenggat ' + fmtTanggal(t.tenggat) : beda < 0 ? ', ' + teksDurasiHari(-beda) + ' ' + lambat + ' tenggat ' + fmtTanggal(t.tenggat) : ', tepat pada tenggat';
   };
   if (d.tercapai) return 'Target sudah tercapai' + (d.tercapaiPada ? ' pada ' + fmtTanggal(d.tercapaiPada) + ', ' + teksDurasiHari(d.lamaCapaiHari) + ' sejak catatan pertama' : '') + banding(d.tercapaiPada, 'lebih cepat dari', 'setelah') + '.';
+  const satuan = parseAngka(t.rencanaNominal) > 0 ? normalisasiSatuanRencana(t.rencanaSatuan) : '';
+  if (satuan && !(d.perkiraanHari > 0 && d.lamaHari >= JARAK_SETORAN[satuan])) return '';
   if (d.perkiraanHari) return 'Dengan rata-rata itu, target diperkirakan tercapai dalam ' + teksDurasiHari(d.perkiraanHari) + ', sekitar ' + fmtTanggal(d.tanggalCapai) + banding(d.tanggalCapai, 'lebih cepat dari', 'setelah') + '.';
   // Tanpa perkiraan: sebabnya dijelaskan agar tidak disangka sebagai kegagalan perhitungan.
   if (!d.lamaHari || !d.bersih) return 'Rata-rata dan lamanya mencapai target belum dapat dihitung karena belum ada setoran atau tarik setelah saldo awal.';
@@ -4244,12 +4304,90 @@ function bulatkanNaik(x) {
   const pasangan = tingkat.find(b => x >= b[0]), langkah = pasangan ? pasangan[1] : 1;
   return Math.ceil(x / langkah - 1e-9) * langkah;
 }
+// ---------- Jadwal setoran rencana menabung (target tanpa tenggat) ----------
+// Perkiraan tanggal tercapai untuk target tanpa tenggat dihitung menurut jadwal setoran rencananya, bukan selalu dihitung
+// ulang "satu jarak setoran dari hari ini". Tanggal setoran rencananya adalah kelipatan jarak setoran sejak tanggal mulai
+// jadwal, yaitu tanggal catatan terawal dari rentetan catatan yang masih beruntun (jarak antar-catatannya kurang dari 1,25
+// jarak setoran). Setoran yang sudah dicatat dianggap melunasi setoran rencana yang tanggalnya paling dekat, sehingga tanggal
+// perkiraan tetap selama setoran dilakukan sesuai rencana: setoran yang lebih kecil memundorkannya dan setoran yang lebih besar
+// memajukannya. Bila rentetannya sudah terputus (tidak ada catatan dalam 1,25 jarak setoran terakhir), jadwal dianggap baru
+// dimulai hari ini, sehingga setoran pertama dijatuhkan satu jarak setoran lagi.
+const RENTETAN_RENCANA = 1.25;
+// Keterangan jadwal setoran rencana satu target pada suatu hari. "masuk" = uang dari catatan yang bertanggal sampai hari itu;
+// "awal" = tanggal mulai jadwal sebagai waktu dalam milidetik; "jarak" = jarak antar-setoran dalam milidetik, sehingga tanggal
+// setoran rencana ke-n = awal + n × jarak.
+function jadwalRencanaTarget(t, satuan, hariIni) {
+  const jarak = JARAK_SETORAN[satuan] * 86400000, kini = parseISO(hariIni), rentang = RENTETAN_RENCANA * jarak;
+  const lewat = [];
+  let masuk = 0;
+  t.riwayat.forEach(r => {
+    if (r.tanggal > hariIni) return;
+    masuk += r.jumlah;
+    lewat.push(r.tanggal);
+  });
+  lewat.sort();
+  let awal = kini.getTime();
+  if (lewat.length && kini - parseISO(lewat[lewat.length - 1]) < rentang) {
+    let i = lewat.length - 1;
+    while (i > 0 && parseISO(lewat[i]) - parseISO(lewat[i - 1]) < rentang) i--;
+    awal = parseISO(lewat[i]).getTime();
+  }
+  return { masuk, awal, jarak };
+}
+// Perkiraan kapan uang target terkumpul menurut rencana menabung, bagi target tanpa tenggat atau yang tenggatnya sudah tiba.
+// Uang diproyeksikan dari uang yang sudah ada hari ini, lalu bertambah oleh kejadian-kejadian berikut menurut tanggalnya:
+// setoran rencana sebesar nominal pada setiap tanggal setoran yang belum dilunasi catatan setoran (setoran yang sudah dicatat
+// dianggap melunasi setoran rencana yang tanggalnya paling dekat, kurang dari setengah jarak setoran, sehingga tidak terhitung
+// dua kali dan jumlahnya yang lebih kecil atau lebih besar dari rencana menggeser perkiraan), serta catatan yang bertanggal
+// mendatang (setoran maupun penarikan) sebesar jumlahnya. Setoran rencana yang jatuh temponya baru saja lewat (paling lama
+// seperempat jarak setoran) tetap dihitung, yaitu dianggap dilakukan hari ini, agar tanggal perkiraan tidak berubah selama
+// keterlambatan itu dan kembali sama setelah setorannya dicatat. Bila uang baru mencukupi di antara dua tanggal kejadian,
+// tanggalnya dicari dengan perbandingan lurus (uang dianggap mengalir dengan kelajuan rencana), lalu dibulatkan ke hari ketika
+// seluruh uangnya sudah terkumpul. Karena dibulatkan sejak tanggal mulai jadwal, tanggal perkiraan untuk setoran yang sesuai
+// rencana tidak berubah ketika waktu berjalan. Mengembalikan { hariCapai, tanggalCapai, butuh }: hariCapai = banyak hari dari
+// hari ini sampai tanggal perkiraan; tanggalCapai kosong bila lamanya lebih dari 100 tahun.
+function perkiraanJadwalTarget(t, nominal, satuan, hariIni) {
+  const j = jadwalRencanaTarget(t, satuan, hariIni), kini = parseISO(hariIni).getTime(), target = t.target;
+  if (j.masuk >= target) return { hariCapai: 0, tanggalCapai: hariIni, butuh: 0 };
+  const butuh = Math.ceil((target - j.masuk) / nominal - 1e-9); // banyaknya setoran rencana yang masih diperlukan
+  const lunas = {}, kejadian = [];
+  t.riwayat.forEach(r => {
+    const n = Math.round((parseISO(r.tanggal) - j.awal) / j.jarak); // nomor setoran rencana yang tanggalnya paling dekat catatan ini
+    // Setoran yang dilakukan sebelum jatuh tempo setoran pertama (termasuk pada hari jadwal dimulai) menggantikan setoran pertama
+    // itu, sehingga nominal yang sesuai rencana tidak memajukan tanggal meskipun disetor lebih awal. "Saldo awal" bukan setoran.
+    if (r.jumlah > 0 && r.catatan !== SALDO_AWAL_TARGET && (n >= 1 || n === 0)) lunas[Math.max(1, n)] = true;
+    if (r.tanggal > hariIni) kejadian.push({ tanggal: parseISO(r.tanggal).getTime(), jumlah: r.jumlah });
+  });
+  for (let n = 1; n <= Math.ceil(BATAS_HARI_PERKIRAAN * 86400000 / j.jarak) + 2; n++) {
+    const tanggal = j.awal + n * j.jarak;
+    if (lunas[n] || kini > tanggal + (RENTETAN_RENCANA - 1) * j.jarak) continue; // sudah dilunasi, atau terlambat melampaui tenggatnya
+    kejadian.push({ tanggal: Math.max(tanggal, kini), jumlah: nominal });
+  }
+  kejadian.sort((a, b) => a.tanggal - b.tanggal);
+  let sebelum = j.masuk, tanggalSebelum = kini, i = 0;
+  while (i < kejadian.length) {
+    const tanggal = kejadian[i].tanggal;
+    let uang = sebelum;
+    while (i < kejadian.length && kejadian[i].tanggal === tanggal) uang += kejadian[i++].jumlah;
+    if (uang >= target && uang > sebelum) {
+      const lengkap = tanggalSebelum + (target - sebelum) / (uang - sebelum) * (tanggal - tanggalSebelum); // uang tepat mencukupi pada saat ini
+      const hari = Math.ceil((lengkap - j.awal) / 86400000 - 1e-6); // dibulatkan ke atas, tetapi tidak karena selisih pembulatan desimal
+      const tanggalCapai = hari <= BATAS_HARI_PERKIRAAN ? toISODate(new Date(j.awal + hari * 86400000)) : '';
+      return { hariCapai: tanggalCapai ? Math.round((parseISO(tanggalCapai) - kini) / 86400000) : 0, tanggalCapai, butuh };
+    }
+    sebelum = uang; tanggalSebelum = tanggal;
+  }
+  return { hariCapai: 0, tanggalCapai: '', butuh };
+}
+
 // Perhitungan rencana menabung satu target pada suatu hari. "hari" = jarak hari itu ke tenggat (null bila tanpa tenggat).
 // "kali" = banyaknya kesempatan setoran sampai tenggat untuk tiap frekuensi; "perlu" = nominal tiap setoran agar kekurangan
 // terkumpul tepat pada tenggat (0 bila waktunya sudah habis atau target sudah tercapai). Bila target mempunyai rencana,
 // "proyeksi" memperkirakan hasilnya: banyak dan jumlah setorannya, cukup atau kurang, serta perkiraan tanggal tercapainya.
+// Tanpa tenggat yang masih akan tiba, tanggal tercapainya dihitung menurut jadwal setoran rencana (perkiraanJadwalTarget).
 function hitungRencanaTarget(t, hariIni) {
-  const hari = t.tenggat ? Math.round((parseISO(t.tenggat) - parseISO(hariIni || toISODate(new Date()))) / 86400000) : null;
+  const tanggal = hariIni || toISODate(new Date());
+  const hari = t.tenggat ? Math.round((parseISO(t.tenggat) - parseISO(tanggal)) / 86400000) : null;
   const terkumpul = terkumpulTarget(t), sisa = Math.max(0, t.target - terkumpul);
   const nominal = parseAngka(t.rencanaNominal) > 0 ? parseAngka(t.rencanaNominal) : 0;
   const satuan = nominal > 0 ? normalisasiSatuanRencana(t.rencanaSatuan) : '';
@@ -4260,15 +4398,19 @@ function hitungRencanaTarget(t, hariIni) {
   });
   let proyeksi = null;
   if (satuan && sisa > 0) {
-    const jarak = JARAK_SETORAN[satuan], butuh = Math.ceil(sisa / nominal - 1e-9); // banyak setoran yang diperlukan untuk menutup kekurangan
-    const cukup = hari > 0 ? butuh <= kali[satuan] : null;
-    // Setoran pertama dijatuhkan sedemikian sehingga setoran terakhir (sebanyak "kali") jatuh tepat pada hari tenggat, dan tidak
-    // lebih awal dari besok. Tanpa tenggat yang masih akan tiba, setoran pertama dianggap satu jarak setoran dari sekarang.
-    const awal = hari > 0 ? Math.max(1, hari - (kali[satuan] - 1) * jarak) : jarak;
-    const hariCapai = cukup ? Math.min(hari, Math.round(awal + (butuh - 1) * jarak)) : Math.round(awal + (butuh - 1) * jarak);
-    const total = Math.round(nominal * kali[satuan] * 100) / 100;
-    proyeksi = { nominal, satuan, kali: kali[satuan], total, butuh, cukup, kurang: cukup ? 0 : Math.max(0, Math.round((sisa - total) * 100) / 100), hariCapai,
-      tanggalCapai: hariCapai <= BATAS_HARI_PERKIRAAN ? toISODate(new Date(parseISO(hariIni || toISODate(new Date())).getTime() + hariCapai * 86400000)) : '' };
+    if (hari > 0) {
+      const jarak = JARAK_SETORAN[satuan], butuh = Math.ceil(sisa / nominal - 1e-9); // banyak setoran yang diperlukan untuk menutup kekurangan
+      const cukup = butuh <= kali[satuan];
+      // Setoran pertama dijatuhkan sedemikian sehingga setoran terakhir (sebanyak "kali") jatuh tepat pada hari tenggat, dan tidak
+      // lebih awal dari besok.
+      const awal = Math.max(1, hari - (kali[satuan] - 1) * jarak);
+      const hariCapai = cukup ? Math.min(hari, Math.round(awal + (butuh - 1) * jarak)) : Math.round(awal + (butuh - 1) * jarak);
+      const total = Math.round(nominal * kali[satuan] * 100) / 100;
+      proyeksi = { nominal, satuan, kali: kali[satuan], total, butuh, cukup, kurang: cukup ? 0 : Math.max(0, Math.round((sisa - total) * 100) / 100), hariCapai,
+        tanggalCapai: hariCapai <= BATAS_HARI_PERKIRAAN ? toISODate(new Date(parseISO(tanggal).getTime() + hariCapai * 86400000)) : '' };
+    } else {
+      proyeksi = Object.assign({ nominal, satuan, kali: 0, total: 0, cukup: null, kurang: 0 }, perkiraanJadwalTarget(t, nominal, satuan, tanggal));
+    }
   }
   return { terkumpul, sisa, hari, tenggat: t.tenggat || '', nominal, satuan, kali, perlu, proyeksi };
 }
@@ -4276,7 +4418,9 @@ function hitungRencanaTarget(t, hariIni) {
 // belum tercapai tetapi tidak mempunyai tenggat maupun rencana.
 // - Tanpa rencana tetapi ada tenggat: nominal yang wajib disisihkan agar tercapai tepat pada tenggat, untuk ketiga frekuensi.
 // - Dengan rencana dan tenggat: hasil rencana itu sampai tenggat (cukup, atau kurang berapa), dan perkiraan tanggal tercapainya.
-// - Dengan rencana tetapi tanpa tenggat (atau tenggatnya sudah tiba): lamanya mencapai target menurut rencana itu.
+// - Dengan rencana tetapi tanpa tenggat (atau tenggatnya sudah tiba): perkiraan tanggal tercapainya menurut jadwal setoran
+//   rencana. Tanggal ditulis lebih dahulu daripada lamanya, karena tanggal itulah yang tetap selama setoran sesuai rencana,
+//   sedangkan lamanya (yang dihitung dari hari ini) tentu berkurang setiap kali waktu berjalan.
 // "lengkap" = tenggat disebut kembali di dalam kalimat (dipakai pada form dan Laporan); pada kartu beranda tenggat sudah
 // tercantum pada baris di atasnya.
 function teksRencanaTarget(r, lengkap) {
@@ -4289,7 +4433,10 @@ function teksRencanaTarget(r, lengkap) {
       + satu('hari') + ', ' + satu('minggu') + ', atau ' + satu('bulan') + '.';
   }
   const p = r.proyeksi, renc = 'Rencana ' + uang(r.nominal) + ' per ' + r.satuan;
-  if (!(r.hari > 0)) return renc + ': sisa ' + uang(r.sisa) + (p.tanggalCapai ? ' terkumpul dalam ' + teksDurasiHari(p.hariCapai) + ', sekitar ' + fmtTanggal(p.tanggalCapai) : ' baru terkumpul dalam lebih dari 100 tahun') + '.';
+  if (!(r.hari > 0)) {
+    if (!p.tanggalCapai) return renc + ': baru terkumpul dalam lebih dari 100 tahun.';
+    return renc + ': terkumpul sekitar ' + fmtTanggal(p.tanggalCapai) + ', ' + teksDurasiHari(p.hariCapai) + ' lagi.';
+  }
   const hasil = renc + ' × ' + p.kali + ' kali setoran sampai tenggat = ' + uang(p.total);
   if (p.cukup) {
     const selisih = r.hari - p.hariCapai;
@@ -4651,8 +4798,10 @@ function perbaruiPratinjauTarget() {
   const terkumpul = sekarang ? terkumpulTarget(sekarang) : Math.max(0, parseAngka($('#tg-awal').value) || 0);
   if (!isFinite(target) || target <= 0) { el.textContent = ''; return; }
   const teks = 'Capaian: ' + fmtUang(terkumpul) + ' dari ' + fmtUang(target) + ' (' + teksPersen(terkumpul, target) + ').' + (terkumpul < target ? ' Sisa ' + fmtUang(target - terkumpul) + '.' : '');
-  // Target sementara menurut isian form; uang yang sudah terkumpul diwakili satu catatan riwayat.
-  const sementara = { target, tenggat: $('#tg-tenggat').value, riwayat: terkumpul > 0 ? [{ jumlah: terkumpul }] : [],
+  // Target sementara menurut isian form. Saat mengubah target, riwayat yang sudah ada dipakai apa adanya karena tanggal
+  // catatannya menentukan jadwal setoran rencananya; saat membuat target baru, uang yang sudah terkumpul diwakili satu catatan
+  // riwayat bertanggal hari ini, sama seperti yang dicatat tambahTarget.
+  const sementara = { target, tenggat: $('#tg-tenggat').value, riwayat: sekarang ? sekarang.riwayat : terkumpul > 0 ? [{ jumlah: terkumpul, tanggal: toISODate(new Date()), catatan: SALDO_AWAL_TARGET }] : [],
     rencanaNominal: parseAngka($('#tg-rencana').value), rencanaSatuan: $('#tg-satuan').value };
   const rencana = teksRencanaTarget(hitungRencanaTarget(sementara), true);
   el.textContent = teks + (rencana ? ' ' + rencana : '');
@@ -4937,6 +5086,7 @@ function renderPengaturan() {
 function renderSemua() { renderBeranda(); renderGrafik(); renderLaporan(); renderPengaturan(); renderTarget(); }
 
 function tampilView(nama) {
+  sembunyikanTooltip();
   state.view = nama;
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + nama));
   $$('.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === nama));
@@ -4961,19 +5111,19 @@ function muatDataContoh() {
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 7800000, hari: 1, catatan: 'Gaji bulanan', rekening: 'BCA', sumberUang: 'Suami' },
     { jenis: 'masuk', kategori: 'Gaji', jumlah: 5600000, hari: 1, catatan: 'Gaji bulanan istri', rekening: 'BCA', sumberUang: 'Istri' },
     { jenis: 'masuk', kategori: 'Freelance', min: 1200000, max: 2400000, hari: 14, catatan: 'Proyek desain landing page', rekening: 'BRI', sumberUang: 'Suami', opsional: true },
-    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BRI', sumberUang: 'Suami' },
+    { jenis: 'keluar', kategori: 'Tagihan & Utilitas', jumlah: 485000, hari: 3, catatan: 'Listrik, air, dan internet', rekening: 'BCA', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 180000, max: 320000, hari: 5, catatan: 'Belanja mingguan di supermarket', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Transportasi', min: 150000, max: 250000, hari: 9, catatan: 'Bensin dan top up e-toll', rekening: 'Dana', sumberUang: 'Suami' },
     { jenis: 'keluar', kategori: 'Makanan & Minuman', min: 60000, max: 120000, hari: 12, catatan: 'Makan siang bersama tim', rekening: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'Dana', sumberUang: 'Istri', opsional: true },
+    { jenis: 'keluar', kategori: 'Hiburan', min: 50000, max: 100000, hari: 17, catatan: 'Nonton bioskop', rekening: 'GoPay', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Belanja', min: 100000, max: 300000, hari: 20, catatan: 'Kebutuhan rumah tangga', rekening: 'Tunai', sumberUang: 'Istri' },
     { jenis: 'keluar', kategori: 'Kesehatan', min: 50000, max: 150000, hari: 22, catatan: 'Vitamin dan obat', rekening: 'Tunai', sumberUang: 'Istri', opsional: true },
     { jenis: 'keluar', kategori: 'Rumah Tangga', min: 40000, max: 90000, hari: 25, catatan: 'Laundry dan kebersihan', rekening: 'Tunai' },
     // Pindah saldo: uang berpindah antar rekening, bukan pemasukan atau pengeluaran. Dua pola pertama selalu muncul, pola ketiga
     // (setor tunai) hanya pada sebagian bulan.
-    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BCA', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang eWallet', rekening: 'BRI', rekeningTujuan: 'GoPay', sumberUang: 'Suami' },
-    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BRI', sumberUang: 'Istri', opsional: true }
+    { jenis: 'transfer', jumlah: 1000000, hari: 2, catatan: 'Tarik tunai untuk kebutuhan harian', rekening: 'BRI', rekeningTujuan: 'Tunai', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 300000, hari: 6, catatan: 'Isi ulang eWallet', rekening: 'BCA', rekeningTujuan: 'Dana', sumberUang: 'Suami' },
+    { jenis: 'transfer', jumlah: 200000, hari: 16, catatan: 'Setor tunai ke rekening bank', rekening: 'Tunai', rekeningTujuan: 'BCA', sumberUang: 'Istri', opsional: true }
   ];
   const hasil = [];
   for (let mundur = 5; mundur >= 0; mundur--) {
@@ -5070,6 +5220,7 @@ function pasangEvent() {
   pasangTooltip('#chart-bar', i => { const d = ringkasanBulan(daftarBulanTerakhir(state.chartMonths)[i].key); return fmtBulan(daftarBulanTerakhir(state.chartMonths)[i].key) + ' · Masuk ' + fmtUang(d.masuk) + ' · Keluar ' + fmtUang(d.keluar); });
   pasangTooltip('#chart-donut', i => { const k = deretDonat()[i]; return k ? k.nama + ': ' + fmtUang(k.jumlah) : ''; });
   pasangTooltipTren();
+  pasangPenyembunyiTooltip();
   // Dimensi donat (kategori, sumber uang, rekening) dan pengaturan grafik tren.
   pasangSeg('donut-dim', d => { state.donutDim = d.dim; renderDonat(); });
   pasangSeg('tren-dim', d => { state.trenDim = d.dim; renderTren(); });
